@@ -160,7 +160,7 @@ function delP(id){if(confirm('Hapus foto ini?')){S.photos=S.photos.filter(p=>p.i
 function set(){return hd('Target & Pengaturan','Atur preferensimu')+`<div class="card"><b>Target durasi harian</b>${chips([15,30,45,60],S.target,'sT')}</div>
  <h3>Preferensi notifikasi</h3>`+[['getar','Getar saat alarm','Getaran aktif saat alarm berbunyi'],['air','Pengingat minum air','Ingatkan minum setelah latihan'],['lap','Laporan mingguan','Ringkasan tiap akhir pekan']].map(x=>`<div class="card row"><div class="grow"><b>${x[1]}</b><small>${x[2]}</small></div>${tg(S.prefs[x[0]],`tP('${x[0]}')`)}</div>`).join('')+
  `<button class="btn" onclick="ringA(S.alarms[0]||{n:'Latihan',t:hm(new Date()),d:30,id:0})">Coba bunyikan alarm</button><button class="btn sec" onclick="if(confirm('Hapus semua data dan kembali ke contoh awal?')){S=seed();clrAu().catch(()=>{});save();render()}">Reset data</button>
- <small style="margin-top:12px">Alarm hanya berbunyi saat app ini sedang terbuka di layar. Data tersimpan di browser HP ini.</small>`}
+ <small style="margin-top:12px">${LN()?'Alarm muncul sebagai notifikasi walau aplikasi ditutup. Data tersimpan di HP ini.':'Alarm hanya berbunyi saat app ini sedang terbuka di layar. Data tersimpan di browser HP ini.'}</small>`}
 function sT(v){S.target=+v;save();render()}function tP(k){S.prefs[k]=!S.prefs[k];save();render()}
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.15)})}catch(e){}}
 let ra=null;
