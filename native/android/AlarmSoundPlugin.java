@@ -5,10 +5,12 @@ import android.app.NotificationManager;
 import android.content.ContentResolver;
 import android.content.ContentValues;
 import android.content.Context;
+import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
+import android.provider.Settings;
 import android.provider.MediaStore;
 import android.util.Base64;
 
@@ -43,6 +45,19 @@ public class AlarmSoundPlugin extends Plugin {
                 c.enableVibration(true);
                 nm().createNotificationChannel(c);
             }
+            call.resolve();
+        } catch (Exception e) {
+            call.reject(String.valueOf(e.getMessage()));
+        }
+    }
+
+    @PluginMethod
+    public void openSettings(PluginCall call) {
+        try {
+            Intent i = new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                    Uri.parse("package:" + getContext().getPackageName()));
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            getContext().startActivity(i);
             call.resolve();
         } catch (Exception e) {
             call.reject(String.valueOf(e.getMessage()));
