@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="id"><head><meta charset="utf-8"><title>DailyReminder</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DailyReminder"><meta name="theme-color" content="#0f5a46"><link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='15'%20fill='%230f5a46'/%3E%3Ccircle%20cx='16'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='48'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='19'%20fill='%23fff'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='15'%20fill='none'%20stroke='%230f5a46'%20stroke-width='3'/%3E%3Cpath%20d='M32%2026v10l7%205'%20fill='none'%20stroke='%230f5a46'%20stroke-width='4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Cpath%20d='M22%2056l-4%205M42%2056l4%205'%20stroke='%23e8a33a'%20stroke-width='4'%20stroke-linecap='round'/%3E%3C/svg%3E"><link rel="apple-touch-icon" id="ati" href="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='15'%20fill='%230f5a46'/%3E%3Ccircle%20cx='16'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='48'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='19'%20fill='%23fff'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='15'%20fill='none'%20stroke='%230f5a46'%20stroke-width='3'/%3E%3Cpath%20d='M32%2026v10l7%205'%20fill='none'%20stroke='%230f5a46'%20stroke-width='4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Cpath%20d='M22%2056l-4%205M42%2056l4%205'%20stroke='%23e8a33a'%20stroke-width='4'%20stroke-linecap='round'/%3E%3C/svg%3E">
+<style>
+:root{--bg:#f3f8f4;--card:#fff;--tx:#17301f;--mu:#6b7f73;--pr:#0f5a46;--pl:#d3ebe0;--bd:#e1ebe4;--or:#e8a33a;--bl:#6aa7d8;--on:#fff;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#101714;--card:#18221d;--tx:#e6f1ea;--mu:#8fa498;--pr:#3fb38d;--pl:#1f3a2f;--bd:#26362e;--on:#08140f}}
+:root[data-theme="dark"]{--bg:#101714;--card:#18221d;--tx:#e6f1ea;--mu:#8fa498;--pr:#3fb38d;--pl:#1f3a2f;--bd:#26362e;--on:#08140f}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 "Plus Jakarta Sans",system-ui,-apple-system,"Segoe UI",sans-serif;padding-bottom:90px}
+#app{max-width:480px;margin:0 auto;padding:16px}
+small,.mu{color:var(--mu);font-size:12px;display:block}
+h3{margin:20px 0 8px;font-size:15px;display:flex;justify-content:space-between;align-items:baseline}
+h3 em{font-style:normal;font-size:12px;color:var(--pr);font-weight:600}
+.hd{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.hd .lg{width:40px;height:40px;border-radius:11px;flex:none;display:block}
+.hd h1{margin:0;font-size:20px}.grow{flex:1;min-width:0}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:16px;padding:14px;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:12px}
+.g2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.g2 .card{margin:0}
+.big{display:block;font-size:30px;line-height:1.1;margin:6px 0 2px}.big i{font-size:13px;color:var(--mu);font-style:normal;font-weight:500}
+.bar{height:6px;background:var(--pl);border-radius:6px;margin-top:8px;overflow:hidden}.bar span{display:block;height:100%;background:var(--pr);border-radius:6px}
+.ic{width:10px;align-self:stretch;border-radius:6px}
+button{font:inherit;cursor:pointer;border:0;color:inherit}
+.btn{width:100%;padding:13px;border-radius:14px;background:var(--pr);color:var(--on);font-weight:700;margin-top:8px}
+.btn.sec{background:var(--card);color:var(--tx);border:1px solid var(--bd)}
+.btn.sm{width:auto;padding:8px 14px;margin:0;font-size:13px}
+.thumb{width:56px;height:56px;border-radius:14px;object-fit:cover;flex:none;background:var(--pl);display:flex;align-items:center;justify-content:center;color:var(--pr);overflow:hidden}
+.thumb svg{width:26px;height:26px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.thumb.lgt{width:96px;height:96px;border-radius:20px}.ring .thumb{width:120px;height:120px;border-radius:28px;margin-bottom:14px}
+.mrow{display:flex;align-items:center;gap:12px;margin-top:6px}.mrow .btn{margin:0}
+.ck{width:32px;height:32px;border-radius:50%;background:var(--pl);color:transparent;font-weight:700}
+.ck.on{background:var(--pr);color:var(--on)}
+.tg{width:46px;height:28px;border-radius:20px;background:var(--bd);position:relative;flex:none}
+.tg::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:left .15s}
+.tg.on{background:var(--pr)}.tg.on::after{left:21px}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin:8px 0}
+.chip{padding:8px 14px;border-radius:20px;background:var(--card);border:1px solid var(--bd);font-size:13px}
+.chip.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+input,select{width:100%;font:inherit;padding:11px 12px;border-radius:12px;border:1px solid var(--bd);background:var(--card);color:var(--tx)}
+label{font-size:12px;color:var(--mu);display:block;margin-top:10px}
+.time{font-size:26px;font-weight:700}
+.chart{display:flex;gap:8px;align-items:flex-end;height:140px;margin-top:12px}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;gap:4px;height:100%;justify-content:flex-end}
+.stack{width:100%;display:flex;flex-direction:column-reverse;border-radius:6px;overflow:hidden}
+.pg{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ph{position:relative;aspect-ratio:3/4;border-radius:14px;overflow:hidden;background:var(--pl)}
+.ph img{width:100%;height:100%;object-fit:cover;display:block}
+.ph span{position:absolute;left:8px;bottom:8px;background:rgba(0,0,0,.55);color:#fff;font-size:11px;padding:3px 8px;border-radius:10px}
+#nav{position:fixed;left:0;right:0;bottom:0;display:flex;justify-content:center;background:var(--card);border-top:1px solid var(--bd);padding:8px 8px calc(8px + env(safe-area-inset-bottom,0px));z-index:5}
+#nav button{flex:1;max-width:90px;background:none;color:var(--mu);font-size:11px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:6px 0;border-radius:14px}
+#nav button.on{color:var(--pr);background:var(--pl);font-weight:700}
+#nav svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.sh{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:flex-end;justify-content:center;z-index:10}
+.sb{background:var(--bg);width:100%;max-width:480px;max-height:88%;overflow:auto;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom,0px))}
+.ring{position:fixed;inset:0;background:var(--pr);color:var(--on);z-index:20;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px}
+.ring .time{font-size:64px}.ring .btn{background:var(--on);color:var(--pr);max-width:320px}.ring .btn.sec{background:transparent;color:var(--on);border:1px solid var(--on)}
+.tt{text-align:center;padding:26px 14px}.tt .time{font-size:56px;display:block}
+.badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:10px;background:var(--pl);color:var(--pr);font-weight:700}
+</style></head><body>
+<div id="app"></div><nav id="nav"></nav><div id="ov"></div>
+<script>
+const LOGO="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='15'%20fill='%230f5a46'/%3E%3Ccircle%20cx='16'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='48'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='19'%20fill='%23fff'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='15'%20fill='none'%20stroke='%230f5a46'%20stroke-width='3'/%3E%3Cpath%20d='M32%2026v10l7%205'%20fill='none'%20stroke='%230f5a46'%20stroke-width='4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Cpath%20d='M22%2056l-4%205M42%2056l4%205'%20stroke='%23e8a33a'%20stroke-width='4'%20stroke-linecap='round'/%3E%3C/svg%3E";
+(()=>{const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(i,0,0,180,180);document.getElementById('ati').href=c.toDataURL('image/png')}catch(e){}};i.src=LOGO})();
+const C={Lari:'var(--pr)',Beban:'var(--or)',Peregangan:'var(--bl)'},CATS=Object.keys(C),DN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],K='dailyreminder-v1',OLDK='gerakan-v1';
+const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const $=s=>document.querySelector(s);
+let edBlob=null,edDel=false,tp=null,S,tab='dash',tm=null,ring=null,fired='',snz=[],flt='Semua',ed=null,rs=null,ac=null;
+function seed(){const l=[],m=[35,30,45,60,40,35],c=['Lari','Beban','Lari','Beban','Lari','Peregangan'];
+ for(let i=6;i>=1;i--){const d=new Date();d.setDate(d.getDate()-i);l.push({date:ymd(d),cat:c[6-i],min:m[6-i]})}
+ return{alarms:[{id:1,t:'05:30',n:'Lari Pagi Keliling Komplek',d:35,cat:'Lari',days:[0,1,2,3,4,5,6],on:true,img:'',an:''},{id:2,t:'17:00',n:'Angkat Beban Dumbbell',d:45,cat:'Beban',days:[1,3,5],on:true,img:'',an:''},{id:3,t:'20:30',n:'Peregangan & Minum Air',d:15,cat:'Peregangan',days:[0,1,2,3,4,5,6],on:false,img:'',an:''}],logs:l,photos:[],target:60,prefs:{getar:true,air:true,lap:false}}}
+try{S=JSON.parse(localStorage.getItem(K)||localStorage.getItem(OLDK))}catch(e){}
+if(!S)S=seed();
+const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('dailyreminder',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
+const idbOp=(m,f)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction('audio',m),q=f(t.objectStore('audio'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
+const putAu=(id,b)=>idbOp('readwrite',o=>o.put(b,id)),getAu=id=>idbOp('readonly',o=>o.get(id)),delAu=id=>idbOp('readwrite',o=>o.delete(id)),clrAu=()=>idbOp('readwrite',o=>o.clear());
+function toThumb(f,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=240,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(f)}
+const thumb=(a,c)=>a.img?`<img class="thumb ${c||''}" src="${a.img}" alt="">`:`<div class="thumb ${c||''}"><svg viewBox="0 0 24 24">${ICONS.alarm}</svg></div>`;
+const AS=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AlarmSound;
+const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
+async function nativeSound(a,blob){const P=AS();if(!P)return;try{
+ if(blob){const ch='dr_'+a.id+'_'+Date.now();const r=await P.register({channelId:ch,label:a.n,fileName:a.an||'alarm.mp3',mime:blob.type||'audio/mpeg',data:await b64(blob),oldChannelId:a.ch||'',oldUri:a.su||''});a.ch=ch;a.su=r.uri||''}
+ else{await P.remove({channelId:a.ch||'',uri:a.su||''});a.ch='';a.su=''}
+}catch(e){alert('Suara notifikasi gagal dipasang: '+(e.message||e))}}
+const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
+async function syncNative(){const L=LN();if(!L)return;try{
+ const p=await L.requestPermissions();if(p.display!=='granted')return;
+ const pend=await L.getPending();if(pend.notifications.length)await L.cancel({notifications:pend.notifications});
+ const list=[];S.alarms.filter(a=>a.on).forEach(a=>{const[h,m]=a.t.split(':').map(Number);a.days.forEach(d=>list.push({id:(Math.abs(a.id)%100000)*10+d,title:'Waktunya bergerak',body:a.n+' · '+a.d+' menit',channelId:a.ch||'dr_default',schedule:{on:{weekday:d+1,hour:h,minute:m},allowWhileIdle:true},extra:{aid:a.id}}))});
+ if(list.length)await L.schedule({notifications:list})}catch(e){}}
+if(LN()){LN().addListener('localNotificationActionPerformed',e=>{const a=S.alarms.find(x=>x.id==(e.notification.extra||{}).aid);if(a)ringA(a)});(AS()?AS().ensureDefault():Promise.resolve()).catch(()=>{}).then(syncNative)}
+const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Penyimpanan penuh. Hapus beberapa foto.')}syncNative()};
+const dtxt=a=>a.days.length==7?'Setiap hari':a.days.slice().sort().map(i=>DN[i]).join(', ');
+const hd=(t,s,b)=>`<div class="hd"><img class="lg" src="${LOGO}" alt="DailyReminder"><div class="grow"><small>${s}</small><h1>${t}</h1></div>${b||''}</div>`;
+const tg=(on,f)=>`<button class="tg ${on?'on':''}" onclick="${f}"></button>`;
+const chips=(arr,sel,f)=>`<div class="chips">${arr.map(x=>`<button class="chip ${x==sel?'on':''}" onclick="${f}('${x}')">${x}</button>`).join('')}</div>`;
+const ph=l=>l.length?`<div class="pg">${l.map(p=>`<div class="ph" onclick="delP(${p.id})"><img src="${p.src}" alt=""><span>${p.cat}</span></div>`).join('')}</div>`:'<p class="mu">Belum ada foto. Tambahkan dari tab Foto.</p>';
+const ICONS={dash:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3 2 6M19 3l3 3"/>',grafik:'<path d="M5 20V10M12 20V4M19 20v-7"/>',foto:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/>',set:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
+const NAMES={dash:'Dashboard',alarm:'Alarm',grafik:'Grafik',foto:'Foto',set:'Pengaturan'};
+function go(t){tab=t;render()}
+function render(){
+ $('#nav').innerHTML=Object.keys(NAMES).map(k=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${NAMES[k]}</button>`).join('');
+ $('#nav').style.display=tab=='timer'?'none':'flex';
+ $('#app').innerHTML=({dash,alarm,grafik,foto,set,timer})[tab]();
+}
+function dash(){const n=new Date(),td=ymd(n),ta=S.alarms.filter(a=>a.on&&a.days.includes(n.getDay())).sort((a,b)=>a.t<b.t?-1:1),
+ mn=S.logs.filter(l=>l.date==td).reduce((s,l)=>s+l.min,0),nx=ta.find(a=>a.t>hm(n))||ta[0],dn=a=>S.logs.some(l=>l.aid==a.id&&l.date==td);
+ return hd('Dashboard','DailyReminder · Ringkasan hari ini')+`<div class="g2"><div class="card"><small>Durasi aktif</small><b class="big">${mn}<i> menit</i></b><small>Target ${S.target} menit</small><div class="bar"><span style="width:${Math.min(100,mn/S.target*100)}%"></span></div></div><div class="card"><small>Alarm berikutnya</small><b class="big">${nx?nx.t:'--:--'}</b><small>${nx?esc(nx.n):'Belum ada alarm'}</small></div></div>
+ <h3>Aktivitas hari ini <em>${ta.filter(dn).length}/${ta.length} selesai</em></h3>`+(ta.map(a=>`<div class="card row">${a.img?thumb(a):`<div class="ic" style="background:${C[a.cat]}"></div>`}<div class="grow" onclick="startT(${a.id})"><b>${esc(a.n)}</b><small>${a.t} · ${a.d} menit · ketuk untuk mulai</small></div><button class="ck ${dn(a)?'on':''}" onclick="chk(${a.id})">✓</button></div>`).join('')||'<p class="mu">Tidak ada aktivitas hari ini. Tambahkan alarm di tab Alarm.</p>')+`<h3>Foto terbaru <em onclick="go('foto')">Lihat semua</em></h3>`+ph(S.photos.slice(0,4))}
+function chk(id){const a=S.alarms.find(x=>x.id==id),td=ymd(new Date()),i=S.logs.findIndex(l=>l.aid==id&&l.date==td);
+ if(i>=0)S.logs.splice(i,1);else S.logs.push({date:td,cat:a.cat,min:a.d,aid:id});save();render()}
+function alarm(){const l=S.alarms.slice().sort((a,b)=>a.t<b.t?-1:1);
+ return hd('Alarm Latihan','Jadwal pengingat',`<button class="btn sm" onclick="editA(0)">+ Alarm Baru</button>`)+`<div class="card"><b>Tambah alarm cepat</b><div class="g2" style="margin-top:6px"><div><label>Jam</label><input id="qt" type="time" value="05:30"></div><div><label>Aktivitas</label><input id="qn" placeholder="Lari pagi"></div></div><button class="btn" onclick="addQ()">Pasang Alarm</button></div>
+ <h3>Daftar alarm saya <em>${S.alarms.filter(a=>a.on).length} aktif</em></h3>`+(l.map(a=>`<div class="card row">${thumb(a)}<div class="grow" onclick="editA(${a.id})"><span class="time">${a.t}</span><b style="display:block">${esc(a.n)}</b><small>${dtxt(a)} · ${a.d} menit${a.an?' · 🔊':''}</small></div><div style="display:grid;gap:10px;justify-items:end">${tg(a.on,`tgA(${a.id})`)}<button class="btn sm sec" onclick="startT(${a.id})">Mulai</button></div></div>`).join('')||'<p class="mu">Belum ada alarm.</p>')}
+function tgA(id){const a=S.alarms.find(x=>x.id==id);a.on=!a.on;save();render()}
+function addQ(){const t=$('#qt').value,n=$('#qn').value.trim();if(!t)return;S.alarms.push({id:Date.now(),t,n:n||'Latihan',d:30,cat:'Lari',days:[0,1,2,3,4,5,6],on:true});save();render()}
+function editA(id){edBlob=null;edDel=false;ed=id?JSON.parse(JSON.stringify(S.alarms.find(a=>a.id==id))):{id:0,t:'06:00',n:'',d:30,cat:'Lari',days:[0,1,2,3,4,5,6],on:true,img:'',an:''};edBlob=null;edDel=false;eS()}
+function eS(){const a=ed;$('#ov').innerHTML=`<div class="sh" onclick="if(event.target===this)cl()"><div class="sb"><h3 style="margin-top:0">${a.id?'Atur alarm latihan':'Alarm baru'}</h3>
+ <div class="mrow">${thumb(a,'lgt')}<div class="grow"><label style="margin-top:0">Gambar thumbnail</label><button class="btn sm sec" onclick="$('#ei').click()">Pilih Gambar</button>${a.img?`<button class="btn sm sec" style="margin-left:6px" onclick="rd();ed.img='';eS()">Hapus</button>`:''}<input id="ei" type="file" accept="image/*" hidden onchange="pickI(this)"></div></div>
+ <label>Jam alarm</label><input id="et" type="time" value="${a.t}"><label>Nama latihan</label><input id="en" value="${esc(a.n)}" placeholder="Lari pagi keliling komplek">
+ <label>Target durasi (menit)</label>${chips([15,30,35,45,60],a.d,'eD')}<label>Kategori</label>${chips(CATS,a.cat,'eC')}
+ <label>Suara alarm (dari perangkat)</label><div class="card" style="margin:6px 0 0"><small style="color:var(--tx);font-size:13px;word-break:break-all">${a.an?'🔊 '+esc(a.an):'Belum dipilih · memakai bunyi bip bawaan'}</small><div class="mrow"><button class="btn sm sec" onclick="$('#ea').click()">Pilih Audio</button>${a.an?`<button class="btn sm sec" onclick="tpl()">${tp?'Stop':'Coba Putar'}</button><button class="btn sm sec" onclick="rmAu()">Hapus</button>`:''}<input id="ea" type="file" accept="audio/*" hidden onchange="pickA(this)"></div></div>
+ <label>Ulangi setiap hari</label><div class="chips">${[1,2,3,4,5,6,0].map(i=>`<button class="chip ${a.days.includes(i)?'on':''}" onclick="eY(${i})">${DN[i]}</button>`).join('')}</div>
+ <button class="btn" onclick="saveA()">Simpan Alarm</button>${a.id?`<button class="btn sec" onclick="delA()">Hapus Alarm</button>`:''}<button class="btn sec" onclick="cl()">Tutup</button></div></div>`}
+function rd(){if($('#et')){ed.t=$('#et').value||ed.t;ed.n=$('#en').value}}
+function eD(v){rd();ed.d=+v;eS()}function eC(v){rd();ed.cat=v;eS()}
+function eY(i){rd();const x=ed.days.indexOf(i);x>=0?ed.days.splice(x,1):ed.days.push(i);eS()}
+function pickI(inp){const f=inp.files[0];if(!f)return;rd();toThumb(f,d=>{ed.img=d;eS()})}
+function pickA(inp){const f=inp.files[0];if(!f)return;rd();stopTp();edBlob=f;edDel=false;ed.an=f.name;eS()}
+function rmAu(){rd();stopTp();edBlob=null;edDel=true;ed.an='';eS()}
+function stopTp(){if(tp){tp.pause();URL.revokeObjectURL(tp.src);tp=null}}
+async function tpl(){if(tp){stopTp();eS();return}rd();let b=edBlob;if(!b&&ed.id){try{b=await getAu(ed.id)}catch(e){}}if(!b){alert('File audio tidak ditemukan. Pilih ulang audionya.');return}
+ tp=new Audio(URL.createObjectURL(b));tp.onended=()=>{stopTp();eS()};tp.play().catch(()=>alert('Audio tidak bisa diputar. Coba file lain.'));eS()}
+async function saveA(){stopTp();rd();if(!ed.days.length)ed.days=[0,1,2,3,4,5,6];ed.n=ed.n.trim()||'Latihan';
+ if(ed.id){S.alarms[S.alarms.findIndex(a=>a.id==ed.id)]=ed}else{ed.id=Date.now();S.alarms.push(ed)}
+ try{if(edBlob)await putAu(ed.id,edBlob);else if(edDel)await delAu(ed.id)}catch(e){alert('Audio gagal disimpan di perangkat ini.')}
+ if(edBlob)await nativeSound(ed,edBlob);else if(edDel)await nativeSound(ed,null);
+ save();cl();render()}
+function delA(){if(confirm('Hapus alarm ini?')){nativeSound(ed,null);S.alarms=S.alarms.filter(a=>a.id!=ed.id);delAu(ed.id).catch(()=>{});save();cl();render()}}
+function cl(){stopTp();$('#ov').innerHTML=''}
+function grafik(){const days=[];for(let i=6;i>=0;i--){const d=new Date();d.setDate(d.getDate()-i);days.push(d)}
+ const rows=days.map(d=>{const l=S.logs.filter(x=>x.date==ymd(d)),o={};CATS.forEach(c=>o[c]=l.filter(x=>x.cat==c).reduce((s,x)=>s+x.min,0));return{n:DN[d.getDay()],o,t:Object.values(o).reduce((a,b)=>a+b,0)}});
+ const tot=rows.reduce((s,r)=>s+r.t,0),mx=Math.max(60,...rows.map(r=>r.t));
+ const per=CATS.map(c=>({c,m:rows.reduce((s,r)=>s+r.o[c],0)}));
+ return hd('Grafik Progres','7 hari terakhir')+`<div class="card"><small>Total waktu aktif</small><b class="big">${tot}<i> menit</i></b>
+ <div class="chart">${rows.map(r=>`<div class="col"><small>${r.t||''}</small><div class="stack" style="height:${r.t/mx*100}%">${CATS.map(c=>`<div style="height:${r.t?r.o[c]/r.t*100:0}%;background:${C[c]}"></div>`).join('')}</div><small>${r.n}</small></div>`).join('')}</div>
+ <div class="chips">${CATS.map(c=>`<small><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${C[c]};margin-right:4px"></span>${c}</small>`).join('')}</div></div>
+ <h3>Rincian per kategori</h3>`+per.map(p=>`<div class="card"><div class="row"><b class="grow">${p.c}</b><b>${p.m} mnt</b></div><div class="bar"><span style="width:${tot?p.m/tot*100:0}%;background:${C[p.c]}"></span></div></div>`).join('')}
+function foto(){const l=S.photos.filter(p=>flt=='Semua'||p.cat==flt);
+ return hd('Dokumentasi Foto','Foto latihanmu')+chips(['Semua',...CATS],flt,'sF')+`<div class="card"><label style="margin-top:0">Kategori foto baru</label><select id="pc">${CATS.map(c=>`<option>${c}</option>`).join('')}</select><button class="btn" onclick="$('#pf').click()">Tambah Foto</button><input id="pf" type="file" accept="image/*" hidden onchange="addP(this)"></div>`+ph(l)+(l.length?'<small style="margin-top:8px">Ketuk foto untuk menghapus.</small>':'')}
+function sF(v){flt=v;render()}
+function addP(inp){const f=inp.files[0];if(!f)return;const cat=$('#pc').value,r=new FileReader();
+ r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
+  S.photos.unshift({id:Date.now(),cat,src:c.toDataURL('image/jpeg',.7),date:ymd(new Date())});save();render()};im.src=r.result};r.readAsDataURL(f)}
+function delP(id){if(confirm('Hapus foto ini?')){S.photos=S.photos.filter(p=>p.id!=id);save();render()}}
+function set(){return hd('Target & Pengaturan','Atur preferensimu')+`<div class="card"><b>Target durasi harian</b>${chips([15,30,45,60],S.target,'sT')}</div>
+ <h3>Preferensi notifikasi</h3>`+[['getar','Getar saat alarm','Getaran aktif saat alarm berbunyi'],['air','Pengingat minum air','Ingatkan minum setelah latihan'],['lap','Laporan mingguan','Ringkasan tiap akhir pekan']].map(x=>`<div class="card row"><div class="grow"><b>${x[1]}</b><small>${x[2]}</small></div>${tg(S.prefs[x[0]],`tP('${x[0]}')`)}</div>`).join('')+
+ `<button class="btn" onclick="ringA(S.alarms[0]||{n:'Latihan',t:hm(new Date()),d:30,id:0})">Coba bunyikan alarm</button><button class="btn sec" onclick="if(confirm('Hapus semua data dan kembali ke contoh awal?')){S=seed();clrAu().catch(()=>{});save();render()}">Reset data</button>
+ <small style="margin-top:12px">Alarm hanya berbunyi saat app ini sedang terbuka di layar. Data tersimpan di browser HP ini.</small>`}
+function sT(v){S.target=+v;save();render()}function tP(k){S.prefs[k]=!S.prefs[k];save();render()}
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.15)})}catch(e){}}
+let ra=null;
+function stopAu(){if(ra){ra.pause();URL.revokeObjectURL(ra.src);ra=null}}
+async function ringA(a){ring=a;stopAu();clearInterval(rs);let useAu=false;
+ if(a.an&&a.id){try{const b=await getAu(a.id);if(b&&ring===a){ra=new Audio(URL.createObjectURL(b));ra.loop=true;await ra.play();useAu=true}}catch(e){stopAu()}}
+ if(ring!==a)return;
+ if(!useAu)beep();rs=setInterval(()=>{if(!useAu)beep();if(S.prefs.getar&&navigator.vibrate)navigator.vibrate(300)},1400);
+ $('#ov').innerHTML=`<div class="ring">${a.img?thumb(a):''}<span class="badge">Waktunya bergerak</span><span class="time">${a.t}</span><h2 style="margin:6px 0 24px">${esc(a.n)}</h2><button class="btn" onclick="startT(${a.id})">Mulai Latihan</button><button class="btn sec" onclick="snooze()">Tunda 10 Menit</button></div>`}
+function stopR(){clearInterval(rs);stopAu();ring=null;cl()}
+function snooze(){const d=new Date(Date.now()+6e5);snz.push({t:hm(d),a:ring});stopR()}
+function startT(id){const a=S.alarms.find(x=>x.id==id);stopR();if(!a)return;tm={a,total:a.d*60,left:a.d*60,run:true,end:Date.now()+a.d*6e4,fin:false};tab='timer';render()}
+function timer(){const m=tm;if(!m)return dash();const s=m.fin?'Selesai':m.run?'Berjalan':'Dijeda';
+ return hd('Timer Latihan',esc(m.a.n),`<span class="badge">${s}</span>`)+`<div class="card tt">${m.fin?'<span class="time">Selesai</span>':`<span class="time" id="tt">${fmt(m.left)}</span><small id="td">${m.left} detik</small>`}<b style="display:block;margin-top:8px">${esc(m.a.n)}</b><small>${m.a.d} menit</small></div>`+
+ (m.fin?`<button class="btn" onclick="tm=null;go('dash')">Kembali ke Dashboard</button><button class="btn sec" onclick="tm=null;go('foto')">Tambah Foto</button>`:`<button class="btn" onclick="pauseT()">${m.run?'Jeda Latihan':'Lanjutkan Latihan'}</button><button class="btn sec" onclick="finT(true)">Selesaikan Latihan</button><button class="btn sec" onclick="tm=null;go('dash')">Batalkan sesi</button>`)}
+const fmt=s=>String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+function pauseT(){if(tm.run){tm.left=Math.max(0,Math.ceil((tm.end-Date.now())/1000));tm.run=false}else{tm.end=Date.now()+tm.left*1000;tm.run=true}render()}
+function finT(manual){const m=tm,td=ymd(new Date());const min=manual?Math.max(1,Math.round((m.total-(m.run?Math.ceil((m.end-Date.now())/1000):m.left))/60)):m.a.d;
+ S.logs=S.logs.filter(l=>!(l.aid==m.a.id&&l.date==td));S.logs.push({date:td,cat:m.a.cat,min,aid:m.a.id});save();m.fin=true;m.run=false;if(!manual)beep();render()}
+setInterval(()=>{const n=new Date();
+ if(tm&&tm.run&&!tm.fin){tm.left=Math.max(0,Math.ceil((tm.end-Date.now())/1000));const e=$('#tt');if(e){e.textContent=fmt(tm.left);$('#td').textContent=tm.left+' detik'}if(tm.left<=0)finT(false)}
+ const key=ymd(n)+hm(n);if(key!==fired){fired=key;const t=hm(n);let hit=S.alarms.find(a=>a.on&&a.t==t&&a.days.includes(n.getDay()));
+  const i=snz.findIndex(z=>z.t==t);if(!hit&&i>=0){hit=snz[i].a}if(i>=0)snz.splice(i,1);if(hit&&!ring&&!(tm&&!tm.fin))ringA(hit)}},500);
+render();
+</script></body></html>
