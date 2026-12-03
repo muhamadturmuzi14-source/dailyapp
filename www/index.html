@@ -87,11 +87,25 @@ async function nativeSound(a,blob){const P=AS();if(!P)return;try{
  else{await P.remove({channelId:a.ch||'',uri:a.su||''});a.ch='';a.su=''}
 }catch(e){alert('Suara notifikasi gagal dipasang: '+(e.message||e))}}
 const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
-async function syncNative(){const L=LN();if(!L)return;try{
- const p=await L.requestPermissions();if(p.display!=='granted')return;
- const pend=await L.getPending();if(pend.notifications.length)await L.cancel({notifications:pend.notifications});
- const list=[];S.alarms.filter(a=>a.on).forEach(a=>{const[h,m]=a.t.split(':').map(Number);a.days.forEach(d=>list.push({id:(Math.abs(a.id)%100000)*10+d,title:'Waktunya bergerak',body:a.n+' · '+a.d+' menit',channelId:a.ch||'dr_default',schedule:{on:{weekday:d+1,hour:h,minute:m},allowWhileIdle:true},extra:{aid:a.id}}))});
- if(list.length)await L.schedule({notifications:list})}catch(e){}}
+const TEST_ID=2000000;let notifErr='',syncQ=Promise.resolve();
+function syncNative(){syncQ=syncQ.then(doSync);return syncQ}
+async function doSync(){const L=LN();if(!L)return;try{
+ const p=await L.requestPermissions();if(p.display!=='granted'){notifErr='Izin notifikasi belum diberikan.';return}
+ if(AS())await AS().ensureDefault();
+ const pend=await L.getPending(),old=pend.notifications.filter(n=>n.id!=TEST_ID);if(old.length)await L.cancel({notifications:old});
+ const list=[];S.alarms.filter(a=>a.on).forEach(a=>{const[h,m]=a.t.split(':').map(Number);a.days.forEach(d=>list.push({id:(Math.abs(a.id)%100000)*10+d,title:'Waktunya bergerak',body:a.n+' · '+a.d+' menit',channelId:a.ch||'dr_default',schedule:{on:{weekday:d+1,hour:h,minute:m,second:0},allowWhileIdle:true},extra:{aid:a.id}}))});
+ if(list.length)await L.schedule({notifications:list});notifErr=''}catch(e){notifErr=String(e.message||e)}}
+async function notifStatus(){const L=LN(),el=$('#ns');if(!el)return;
+ if(!L){el.textContent='Notifikasi hanya aktif di aplikasi Android (APK), bukan di browser.';return}
+ try{await syncQ;const p=await L.checkPermissions(),x=await L.checkExactNotificationSetting(),q=await L.getPending();
+  el.textContent='Izin notifikasi: '+(p.display=='granted'?'aktif':'BELUM aktif')+' · Alarm tepat waktu: '+(x.exact_alarm=='granted'?'aktif':'BELUM aktif')+' · Terjadwal: '+q.notifications.length+(notifErr?' · Error: '+notifErr:'')}
+ catch(e){el.textContent='Error: '+(e.message||e)}}
+async function testNotif(){const L=LN();if(!L){alert('Tes ini hanya bisa di aplikasi Android (APK).');return}
+ try{const p=await L.requestPermissions();if(p.display!=='granted'){alert('Izinkan notifikasi untuk DailyReminder di Pengaturan HP.');return}
+  if(AS())await AS().ensureDefault();
+  await L.schedule({notifications:[{id:TEST_ID,title:'Tes DailyReminder',body:'Notifikasi berhasil',channelId:'dr_default',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]});
+  alert('Dijadwalkan 1 menit lagi. Tutup aplikasi dan matikan layar.');notifStatus()}catch(e){alert('Gagal: '+(e.message||e))}}
+async function openSet(){try{await AS().openSettings()}catch(e){alert('Buka Pengaturan HP > Aplikasi > DailyReminder.')}}
 if(LN()){LN().addListener('localNotificationActionPerformed',e=>{const a=S.alarms.find(x=>x.id==(e.notification.extra||{}).aid);if(a)ringA(a)});(AS()?AS().ensureDefault():Promise.resolve()).catch(()=>{}).then(syncNative)}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Penyimpanan penuh. Hapus beberapa foto.')}syncNative()};
 const dtxt=a=>a.days.length==7?'Setiap hari':a.days.slice().sort().map(i=>DN[i]).join(', ');
@@ -106,6 +120,7 @@ function render(){
  $('#nav').innerHTML=Object.keys(NAMES).map(k=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${NAMES[k]}</button>`).join('');
  $('#nav').style.display=tab=='timer'?'none':'flex';
  $('#app').innerHTML=({dash,alarm,grafik,foto,set,timer})[tab]();
+ if(tab=='set')notifStatus();
 }
 function dash(){const n=new Date(),td=ymd(n),ta=S.alarms.filter(a=>a.on&&a.days.includes(n.getDay())).sort((a,b)=>a.t<b.t?-1:1),
  mn=S.logs.filter(l=>l.date==td).reduce((s,l)=>s+l.min,0),nx=ta.find(a=>a.t>hm(n))||ta[0],dn=a=>S.logs.some(l=>l.aid==a.id&&l.date==td);
@@ -159,7 +174,7 @@ function addP(inp){const f=inp.files[0];if(!f)return;const cat=$('#pc').value,r=
 function delP(id){if(confirm('Hapus foto ini?')){S.photos=S.photos.filter(p=>p.id!=id);save();render()}}
 function set(){return hd('Target & Pengaturan','Atur preferensimu')+`<div class="card"><b>Target durasi harian</b>${chips([15,30,45,60],S.target,'sT')}</div>
  <h3>Preferensi notifikasi</h3>`+[['getar','Getar saat alarm','Getaran aktif saat alarm berbunyi'],['air','Pengingat minum air','Ingatkan minum setelah latihan'],['lap','Laporan mingguan','Ringkasan tiap akhir pekan']].map(x=>`<div class="card row"><div class="grow"><b>${x[1]}</b><small>${x[2]}</small></div>${tg(S.prefs[x[0]],`tP('${x[0]}')`)}</div>`).join('')+
- `<button class="btn" onclick="ringA(S.alarms[0]||{n:'Latihan',t:hm(new Date()),d:30,id:0})">Coba bunyikan alarm</button><button class="btn sec" onclick="if(confirm('Hapus semua data dan kembali ke contoh awal?')){S=seed();clrAu().catch(()=>{});save();render()}">Reset data</button>
+ `<h3>Status notifikasi</h3><div class="card"><small id="ns">Memeriksa…</small><button class="btn" onclick="testNotif()">Tes notifikasi 1 menit lagi</button><button class="btn sec" onclick="openSet()">Buka pengaturan aplikasi (baterai)</button><button class="btn sec" onclick="notifStatus()">Periksa ulang</button></div><button class="btn" onclick="ringA(S.alarms[0]||{n:'Latihan',t:hm(new Date()),d:30,id:0})">Coba bunyikan alarm</button><button class="btn sec" onclick="if(confirm('Hapus semua data dan kembali ke contoh awal?')){S=seed();clrAu().catch(()=>{});save();render()}">Reset data</button>
  <small style="margin-top:12px">${LN()?'Alarm muncul sebagai notifikasi walau aplikasi ditutup. Data tersimpan di HP ini.':'Alarm hanya berbunyi saat app ini sedang terbuka di layar. Data tersimpan di browser HP ini.'}</small>`}
 function sT(v){S.target=+v;save();render()}function tP(k){S.prefs[k]=!S.prefs[k];save();render()}
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.15)})}catch(e){}}
