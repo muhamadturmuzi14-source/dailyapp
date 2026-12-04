@@ -73,6 +73,7 @@ body{background:linear-gradient(180deg,#10b98133,transparent 260px),var(--bg);ba
 #nav button.on{background:linear-gradient(135deg,#10b981,#0ea5e9);color:#fff}
 .badge{background:#fef3c7;color:#b45309}
 .ring{background:linear-gradient(160deg,#0f766e,#10b981 55%,#f59e0b);color:#fff}.ring .btn{background:#fff;color:#0f766e}.ring .btn.sec{background:transparent;color:#fff;border:1px solid #fff}
+.ring .thumb{width:min(78vw,300px);height:min(78vw,300px);border-radius:28px}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav><div id="ov"></div>
 <script>
@@ -97,18 +98,20 @@ const thumb=(a,c)=>a.img?`<img class="thumb ${c||''}" src="${a.img}" alt="">`:`<
 const AS=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AlarmSound;
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 async function nativeSound(a,blob){const P=AS();if(!P)return;try{
- if(blob){const ch='dr_'+a.id+'_'+Date.now();const r=await P.register({alarmId:String(nid(a)),channelId:ch,label:a.n,fileName:a.an||'alarm.mp3',mime:blob.type||'audio/mpeg',data:await b64(blob),oldChannelId:a.ch||'',oldUri:a.su||''});a.ch=ch;a.su=r.uri||''}
- else{await P.remove({channelId:a.ch||'',uri:a.su||''});a.ch='';a.su=''}
+ if(blob){const ch='dr_'+a.id+'_'+Date.now();const r=await P.register({alarmId:String(nid(a)),channelId:ch,label:a.n,fileName:a.an||'alarm.mp3',mime:blob.type||'audio/mpeg',data:await b64(blob),oldChannelId:a.ch||'',oldUri:a.su||''});a.ch=ch;a.su=r.uri||'';a.aw=1}
+ else{await P.remove({channelId:a.ch||'',uri:a.su||''});a.ch='';a.su='';a.aw=0}
 }catch(e){alert('Suara notifikasi gagal dipasang: '+(e.message||e))}}
 const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
 const nid=a=>Math.abs(a.id)%100000000;
-async function syncNative(){const L=LN(),P=AS();if(!L||!P)return;try{
- const p=await L.requestPermissions();if(p.display!=='granted')return;
- const pend=await L.getPending();if(pend.notifications.length)await L.cancel({notifications:pend.notifications});
- const items=S.alarms.filter(a=>a.on).map(a=>{const[h,m]=a.t.split(':').map(Number);return{id:nid(a),h,m,days:a.days,title:'Waktunya bergerak: '+a.n,body:a.d+' menit · ketuk untuk mulai',img:a.img?a.img.split(',')[1]:'',au:!!a.an,dur:S.adur??60,vib:!!S.prefs.getar}});
- await P.scheduleAll({items})}catch(e){}}
+let lastErr='',st=null;
+const mk=a=>{const[h,m]=a.t.split(':').map(Number);return{id:nid(a),h,m,days:a.days,title:'Waktunya bergerak: '+a.n,body:a.d+' menit · ketuk untuk mulai',img:a.img?a.img.split(',')[1]:'',au:!!a.an,dur:S.adur??60,vib:!!S.prefs.getar}};
+async function syncNative(){const P=AS();if(!P)return;try{lastErr='';
+ try{const L=LN();if(L){await L.requestPermissions();const pend=await L.getPending();if(pend.notifications.length)await L.cancel({notifications:pend.notifications})}}catch(e){}
+ for(const a of S.alarms){if(a.an&&!a.aw){try{const b=await getAu(a.id);if(b){await P.saveAudio({alarmId:String(nid(a)),data:await b64(b)});a.aw=1;localStorage.setItem(K,JSON.stringify(S))}}catch(e){}}}
+ await P.scheduleAll({items:S.alarms.filter(a=>a.on).map(mk)})}catch(e){lastErr=String(e.message||e)}
+ if(tab=='set')refSt()}
 async function chkLast(){const P=AS();if(!P||ring||(tm&&!tm.fin))return;try{const r=await P.lastFired();if(r.aid&&r.age<600000){const a=S.alarms.find(x=>nid(x)==r.aid);if(a)ringA(a)}}catch(e){}}
-if(LN()){(AS()?AS().ensureDefault():Promise.resolve()).catch(()=>{}).then(syncNative);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkLast()});setTimeout(chkLast,800)}
+if(AS()){(AS()?AS().ensureDefault():Promise.resolve()).catch(()=>{}).then(syncNative);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkLast()});setTimeout(chkLast,800)}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Penyimpanan penuh. Hapus beberapa foto.')}syncNative()};
 const dtxt=a=>a.days.length==7?'Setiap hari':a.days.slice().sort().map(i=>DN[i]).join(', ');
 const hd=(t,s,b)=>`<div class="hd"><img class="lg" src="${LOGO}" alt="DailyReminder"><div class="grow"><small>${s}</small><h1>${t}</h1></div>${b||''}</div>`;
@@ -117,7 +120,7 @@ const chips=(arr,sel,f)=>`<div class="chips">${arr.map(x=>`<button class="chip $
 const ph=l=>l.length?`<div class="pg">${l.map(p=>`<div class="ph" onclick="delP(${p.id})"><img src="${p.src}" alt=""><span>${p.cat}</span></div>`).join('')}</div>`:'<p class="mu">Belum ada foto. Tambahkan dari tab Foto.</p>';
 const ICONS={dash:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',alarm:'<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M5 3 2 6M19 3l3 3"/>',grafik:'<path d="M5 20V10M12 20V4M19 20v-7"/>',foto:'<rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="12" cy="12" r="3"/>',set:'<path d="M4 7h16M4 12h16M4 17h16"/>'};
 const NAMES={dash:'Dashboard',alarm:'Alarm',grafik:'Grafik',foto:'Foto',set:'Pengaturan'};
-function go(t){tab=t;render()}
+function go(t){tab=t;render();if(t=='set')refSt()}
 function render(){
  $('#nav').innerHTML=Object.keys(NAMES).map(k=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${NAMES[k]}</button>`).join('');
  $('#nav').style.display=tab=='timer'?'none':'flex';
@@ -174,9 +177,13 @@ function addP(inp){const f=inp.files[0];if(!f)return;const cat=$('#pc').value,r=
   S.photos.unshift({id:Date.now(),cat,src:c.toDataURL('image/jpeg',.7),date:ymd(new Date())});save();render()};im.src=r.result};r.readAsDataURL(f)}
 function delP(id){if(confirm('Hapus foto ini?')){S.photos=S.photos.filter(p=>p.id!=id);save();render()}}
 function set(){return hd('Target & Pengaturan','Atur preferensimu')+`<div class="card"><b>Target durasi harian</b>${chips([15,30,45,60],S.target,'sT')}</div><div class="card"><b>Lama suara alarm</b><small>Berapa lama alarm berbunyi sebelum berhenti sendiri</small>${chips(Object.keys(ADV),Object.keys(ADV).find(k=>ADV[k]==(S.adur??60)),'sD')}</div>
- <h3>Preferensi notifikasi</h3>`+[['getar','Getar saat alarm','Getaran aktif saat alarm berbunyi'],['air','Pengingat minum air','Ingatkan minum setelah latihan'],['lap','Laporan mingguan','Ringkasan tiap akhir pekan']].map(x=>`<div class="card row"><div class="grow"><b>${x[1]}</b><small>${x[2]}</small></div>${tg(S.prefs[x[0]],`tP('${x[0]}')`)}</div>`).join('')+
+ ${stCard()}<h3>Preferensi notifikasi</h3>`+[['getar','Getar saat alarm','Getaran aktif saat alarm berbunyi'],['air','Pengingat minum air','Ingatkan minum setelah latihan'],['lap','Laporan mingguan','Ringkasan tiap akhir pekan']].map(x=>`<div class="card row"><div class="grow"><b>${x[1]}</b><small>${x[2]}</small></div>${tg(S.prefs[x[0]],`tP('${x[0]}')`)}</div>`).join('')+
  `<button class="btn" onclick="ringA(Object.assign({},S.alarms[0]||{n:'Latihan',t:hm(new Date()),d:30,id:0},{test:1}))">Coba bunyikan alarm</button><button class="btn sec" onclick="if(confirm('Hapus semua data dan kembali ke contoh awal?')){S=seed();clrAu().catch(()=>{});save();render()}">Reset data</button>
  <small style="margin-top:12px">${LN()?'Alarm muncul sebagai notifikasi walau aplikasi ditutup. Data tersimpan di HP ini.':'Alarm hanya berbunyi saat app ini sedang terbuka di layar. Data tersimpan di browser HP ini.'}</small>`}
+const fd=t=>t?new Date(t).toLocaleString('id-ID',{weekday:'short',hour:'2-digit',minute:'2-digit'}):'-';
+const stCard=()=>{if(!AS())return '';const s=st||{};return `<div class="card"><b>Status alarm</b>${st?`<small style="color:var(--tx);line-height:1.7">Alarm terjadwal: ${s.n??'-'}<br>Berikutnya: ${fd(s.next)}<br>Izin notifikasi: ${s.notif===false?'MATI, nyalakan di Pengaturan HP':'aktif'}<br>Alarm tepat waktu: ${s.exact===false?'TIDAK diizinkan':'aktif'}${s.err?'<br>Error: '+esc(s.err):''}${lastErr?'<br>Error app: '+esc(lastErr):''}</small>`:'<small>Ketuk Perbarui status.</small>'}<div class="mrow"><button class="btn sm sec" onclick="refSt()">Perbarui status</button><button class="btn sm" onclick="testN()">Tes 10 detik</button></div></div>`};
+async function refSt(){const P=AS();if(!P)return;try{st=await P.status()}catch(e){st={err:String(e.message||e)}}if(tab=='set')render()}
+async function testN(){const P=AS();if(!P)return;const a=S.alarms.find(x=>x.img)||S.alarms[0];if(!a)return alert('Buat alarm dulu');try{await syncNative();await P.testNow({item:mk(a)});alert('Kunci layar HP sekarang. Dalam 10 detik notifikasi, gambar, dan suara akan muncul.')}catch(e){alert('Gagal: '+(e.message||e))}}
 const ADV={'15 dtk':15,'30 dtk':30,'1 mnt':60,'2 mnt':120,'5 mnt':300,'10 mnt':600,'Terus':0};function sD(v){S.adur=ADV[v];save();render()}function sT(v){S.target=+v;save();render()}function tP(k){S.prefs[k]=!S.prefs[k];save();render()}
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.15)})}catch(e){}}
 let ra=null;
