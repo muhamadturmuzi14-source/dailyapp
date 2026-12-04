@@ -27,10 +27,14 @@ jobs:
           test -f native/android/AlarmReceiver.java
           test -f native/android/AlarmService.java
           test -f assets/icon-only.png
+          test -f scripts/make_icons.py
       - run: npm install
       - run: npx cap add android
-      - name: Generate app icons
-        run: npx @capacitor/assets generate --android --iconBackgroundColor '#eaf4ff' --iconBackgroundColorDark '#eaf4ff'
+      - name: Make app icons
+        run: |
+          pip install pillow
+          python3 scripts/make_icons.py
+          ls -la android/app/src/main/res/mipmap-xxxhdpi
       - name: Add Android permissions
         run: |
           M=android/app/src/main/AndroidManifest.xml
