@@ -59,12 +59,26 @@ label{font-size:12px;color:var(--mu);display:block;margin-top:10px}
 .ring .time{font-size:64px}.ring .btn{background:var(--on);color:var(--pr);max-width:320px}.ring .btn.sec{background:transparent;color:var(--on);border:1px solid var(--on)}
 .tt{text-align:center;padding:26px 14px}.tt .time{font-size:56px;display:block}
 .badge{display:inline-block;font-size:12px;padding:3px 10px;border-radius:10px;background:var(--pl);color:var(--pr);font-weight:700}
+body{background:linear-gradient(180deg,#10b98133,transparent 260px),var(--bg);background-repeat:no-repeat}
+.hd{background:linear-gradient(135deg,#0f766e,#10b981 55%,#facc15);color:#fff;padding:16px;border-radius:24px;box-shadow:0 10px 24px -10px #0f766e}
+.hd small{color:#ffffffd9}.hd .btn{background:#fff;color:#0f766e;box-shadow:none}
+.card{border-radius:20px;box-shadow:0 6px 16px -10px #0004}
+.g2 .card:first-child{background:linear-gradient(135deg,#10b981,#0ea5e9);color:#fff;border:0}
+.g2 .card:last-child{background:linear-gradient(135deg,#f59e0b,#ec4899);color:#fff;border:0}
+.g2 .card small,.g2 .card .big i{color:#ffffffe6}.g2 .bar{background:#ffffff55}.g2 .bar span{background:#fff}
+.btn{background:linear-gradient(135deg,#10b981,#0ea5e9);color:#fff;box-shadow:0 8px 16px -8px #0ea5e9}
+.btn.sec{background:var(--card);color:var(--tx);box-shadow:none}
+.chip.on{background:linear-gradient(135deg,#10b981,#0ea5e9);color:#fff;border:0}
+.ck.on,.tg.on{background:#10b981;color:#fff}.ic{width:7px}
+#nav button.on{background:linear-gradient(135deg,#10b981,#0ea5e9);color:#fff}
+.badge{background:#fef3c7;color:#b45309}
+.ring{background:linear-gradient(160deg,#0f766e,#10b981 55%,#f59e0b);color:#fff}.ring .btn{background:#fff;color:#0f766e}.ring .btn.sec{background:transparent;color:#fff;border:1px solid #fff}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav><div id="ov"></div>
 <script>
 const LOGO="data:image/svg+xml,%3Csvg%20xmlns='http://www.w3.org/2000/svg'%20viewBox='0%200%2064%2064'%3E%3Crect%20width='64'%20height='64'%20rx='15'%20fill='%230f5a46'/%3E%3Ccircle%20cx='16'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='48'%20cy='17'%20r='7'%20fill='%23e8a33a'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='19'%20fill='%23fff'/%3E%3Ccircle%20cx='32'%20cy='36'%20r='15'%20fill='none'%20stroke='%230f5a46'%20stroke-width='3'/%3E%3Cpath%20d='M32%2026v10l7%205'%20fill='none'%20stroke='%230f5a46'%20stroke-width='4'%20stroke-linecap='round'%20stroke-linejoin='round'/%3E%3Cpath%20d='M22%2056l-4%205M42%2056l4%205'%20stroke='%23e8a33a'%20stroke-width='4'%20stroke-linecap='round'/%3E%3C/svg%3E";
 (()=>{const i=new Image();i.onload=()=>{try{const c=document.createElement('canvas');c.width=c.height=180;c.getContext('2d').drawImage(i,0,0,180,180);document.getElementById('ati').href=c.toDataURL('image/png')}catch(e){}};i.src=LOGO})();
-const C={Lari:'var(--pr)',Beban:'var(--or)',Peregangan:'var(--bl)'},CATS=Object.keys(C),DN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],K='dailyreminder-v1',OLDK='gerakan-v1';
+const C={Lari:'#10b981',Beban:'#f59e0b',Peregangan:'#8b5cf6'},CATS=Object.keys(C),DN=['Min','Sen','Sel','Rab','Kam','Jum','Sab'],K='dailyreminder-v1',OLDK='gerakan-v1';
 const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -74,39 +88,27 @@ function seed(){const l=[],m=[35,30,45,60,40,35],c=['Lari','Beban','Lari','Beban
  for(let i=6;i>=1;i--){const d=new Date();d.setDate(d.getDate()-i);l.push({date:ymd(d),cat:c[6-i],min:m[6-i]})}
  return{alarms:[{id:1,t:'05:30',n:'Lari Pagi Keliling Komplek',d:35,cat:'Lari',days:[0,1,2,3,4,5,6],on:true,img:'',an:''},{id:2,t:'17:00',n:'Angkat Beban Dumbbell',d:45,cat:'Beban',days:[1,3,5],on:true,img:'',an:''},{id:3,t:'20:30',n:'Peregangan & Minum Air',d:15,cat:'Peregangan',days:[0,1,2,3,4,5,6],on:false,img:'',an:''}],logs:l,photos:[],target:60,prefs:{getar:true,air:true,lap:false}}}
 try{S=JSON.parse(localStorage.getItem(K)||localStorage.getItem(OLDK))}catch(e){}
-if(!S)S=seed();
+if(!S)S=seed();S.adur=S.adur??60;
 const idb=()=>new Promise((ok,no)=>{const r=indexedDB.open('dailyreminder',1);r.onupgradeneeded=()=>r.result.createObjectStore('audio');r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});
 const idbOp=(m,f)=>idb().then(d=>new Promise((ok,no)=>{const t=d.transaction('audio',m),q=f(t.objectStore('audio'));t.oncomplete=()=>ok(q&&q.result);t.onerror=()=>no(t.error)}));
 const putAu=(id,b)=>idbOp('readwrite',o=>o.put(b,id)),getAu=id=>idbOp('readonly',o=>o.get(id)),delAu=id=>idbOp('readwrite',o=>o.delete(id)),clrAu=()=>idbOp('readwrite',o=>o.clear());
-function toThumb(f,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=240,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.8))};im.src=r.result};r.readAsDataURL(f)}
+function toThumb(f,cb){const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{const m=640,s=Math.min(1,m/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);cb(c.toDataURL('image/jpeg',.75))};im.src=r.result};r.readAsDataURL(f)}
 const thumb=(a,c)=>a.img?`<img class="thumb ${c||''}" src="${a.img}" alt="">`:`<div class="thumb ${c||''}"><svg viewBox="0 0 24 24">${ICONS.alarm}</svg></div>`;
 const AS=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.AlarmSound;
 const b64=b=>new Promise((ok,no)=>{const r=new FileReader();r.onload=()=>ok(String(r.result).split(',')[1]);r.onerror=no;r.readAsDataURL(b)});
 async function nativeSound(a,blob){const P=AS();if(!P)return;try{
- if(blob){const ch='dr_'+a.id+'_'+Date.now();const r=await P.register({channelId:ch,label:a.n,fileName:a.an||'alarm.mp3',mime:blob.type||'audio/mpeg',data:await b64(blob),oldChannelId:a.ch||'',oldUri:a.su||''});a.ch=ch;a.su=r.uri||''}
+ if(blob){const ch='dr_'+a.id+'_'+Date.now();const r=await P.register({alarmId:String(nid(a)),channelId:ch,label:a.n,fileName:a.an||'alarm.mp3',mime:blob.type||'audio/mpeg',data:await b64(blob),oldChannelId:a.ch||'',oldUri:a.su||''});a.ch=ch;a.su=r.uri||''}
  else{await P.remove({channelId:a.ch||'',uri:a.su||''});a.ch='';a.su=''}
 }catch(e){alert('Suara notifikasi gagal dipasang: '+(e.message||e))}}
 const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
-const TEST_ID=2000000;let notifErr='',syncQ=Promise.resolve();
-function syncNative(){syncQ=syncQ.then(doSync);return syncQ}
-async function doSync(){const L=LN();if(!L)return;try{
- const p=await L.requestPermissions();if(p.display!=='granted'){notifErr='Izin notifikasi belum diberikan.';return}
- if(AS())await AS().ensureDefault();
- const pend=await L.getPending(),old=pend.notifications.filter(n=>n.id!=TEST_ID);if(old.length)await L.cancel({notifications:old});
- const list=[];S.alarms.filter(a=>a.on).forEach(a=>{const[h,m]=a.t.split(':').map(Number);a.days.forEach(d=>list.push({id:(Math.abs(a.id)%100000)*10+d,title:'Waktunya bergerak',body:a.n+' · '+a.d+' menit',channelId:a.ch||'dr_default',schedule:{on:{weekday:d+1,hour:h,minute:m,second:0},allowWhileIdle:true},extra:{aid:a.id}}))});
- if(list.length)await L.schedule({notifications:list});notifErr=''}catch(e){notifErr=String(e.message||e)}}
-async function notifStatus(){const L=LN(),el=$('#ns');if(!el)return;
- if(!L){el.textContent='Notifikasi hanya aktif di aplikasi Android (APK), bukan di browser.';return}
- try{await syncQ;const p=await L.checkPermissions(),x=await L.checkExactNotificationSetting(),q=await L.getPending();
-  el.textContent='Izin notifikasi: '+(p.display=='granted'?'aktif':'BELUM aktif')+' · Alarm tepat waktu: '+(x.exact_alarm=='granted'?'aktif':'BELUM aktif')+' · Terjadwal: '+q.notifications.length+(notifErr?' · Error: '+notifErr:'')}
- catch(e){el.textContent='Error: '+(e.message||e)}}
-async function testNotif(){const L=LN();if(!L){alert('Tes ini hanya bisa di aplikasi Android (APK).');return}
- try{const p=await L.requestPermissions();if(p.display!=='granted'){alert('Izinkan notifikasi untuk DailyReminder di Pengaturan HP.');return}
-  if(AS())await AS().ensureDefault();
-  await L.schedule({notifications:[{id:TEST_ID,title:'Tes DailyReminder',body:'Notifikasi berhasil',channelId:'dr_default',schedule:{at:new Date(Date.now()+60000),allowWhileIdle:true}}]});
-  alert('Dijadwalkan 1 menit lagi. Tutup aplikasi dan matikan layar.');notifStatus()}catch(e){alert('Gagal: '+(e.message||e))}}
-async function openSet(){try{await AS().openSettings()}catch(e){alert('Buka Pengaturan HP > Aplikasi > DailyReminder.')}}
-if(LN()){LN().addListener('localNotificationActionPerformed',e=>{const a=S.alarms.find(x=>x.id==(e.notification.extra||{}).aid);if(a)ringA(a)});(AS()?AS().ensureDefault():Promise.resolve()).catch(()=>{}).then(syncNative)}
+const nid=a=>Math.abs(a.id)%100000000;
+async function syncNative(){const L=LN(),P=AS();if(!L||!P)return;try{
+ const p=await L.requestPermissions();if(p.display!=='granted')return;
+ const pend=await L.getPending();if(pend.notifications.length)await L.cancel({notifications:pend.notifications});
+ const items=S.alarms.filter(a=>a.on).map(a=>{const[h,m]=a.t.split(':').map(Number);return{id:nid(a),h,m,days:a.days,title:'Waktunya bergerak: '+a.n,body:a.d+' menit · ketuk untuk mulai',img:a.img?a.img.split(',')[1]:'',au:!!a.an,dur:S.adur??60,vib:!!S.prefs.getar}});
+ await P.scheduleAll({items})}catch(e){}}
+async function chkLast(){const P=AS();if(!P||ring||(tm&&!tm.fin))return;try{const r=await P.lastFired();if(r.aid&&r.age<600000){const a=S.alarms.find(x=>nid(x)==r.aid);if(a)ringA(a)}}catch(e){}}
+if(LN()){(AS()?AS().ensureDefault():Promise.resolve()).catch(()=>{}).then(syncNative);document.addEventListener('visibilitychange',()=>{if(!document.hidden)chkLast()});setTimeout(chkLast,800)}
 const save=()=>{try{localStorage.setItem(K,JSON.stringify(S))}catch(e){alert('Penyimpanan penuh. Hapus beberapa foto.')}syncNative()};
 const dtxt=a=>a.days.length==7?'Setiap hari':a.days.slice().sort().map(i=>DN[i]).join(', ');
 const hd=(t,s,b)=>`<div class="hd"><img class="lg" src="${LOGO}" alt="DailyReminder"><div class="grow"><small>${s}</small><h1>${t}</h1></div>${b||''}</div>`;
@@ -120,7 +122,6 @@ function render(){
  $('#nav').innerHTML=Object.keys(NAMES).map(k=>`<button class="${tab==k?'on':''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ICONS[k]}</svg>${NAMES[k]}</button>`).join('');
  $('#nav').style.display=tab=='timer'?'none':'flex';
  $('#app').innerHTML=({dash,alarm,grafik,foto,set,timer})[tab]();
- if(tab=='set')notifStatus();
 }
 function dash(){const n=new Date(),td=ymd(n),ta=S.alarms.filter(a=>a.on&&a.days.includes(n.getDay())).sort((a,b)=>a.t<b.t?-1:1),
  mn=S.logs.filter(l=>l.date==td).reduce((s,l)=>s+l.min,0),nx=ta.find(a=>a.t>hm(n))||ta[0],dn=a=>S.logs.some(l=>l.aid==a.id&&l.date==td);
@@ -172,20 +173,20 @@ function addP(inp){const f=inp.files[0];if(!f)return;const cat=$('#pc').value,r=
  r.onload=()=>{const im=new Image();im.onload=()=>{const s=Math.min(1,640/Math.max(im.width,im.height)),c=document.createElement('canvas');c.width=im.width*s;c.height=im.height*s;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
   S.photos.unshift({id:Date.now(),cat,src:c.toDataURL('image/jpeg',.7),date:ymd(new Date())});save();render()};im.src=r.result};r.readAsDataURL(f)}
 function delP(id){if(confirm('Hapus foto ini?')){S.photos=S.photos.filter(p=>p.id!=id);save();render()}}
-function set(){return hd('Target & Pengaturan','Atur preferensimu')+`<div class="card"><b>Target durasi harian</b>${chips([15,30,45,60],S.target,'sT')}</div>
+function set(){return hd('Target & Pengaturan','Atur preferensimu')+`<div class="card"><b>Target durasi harian</b>${chips([15,30,45,60],S.target,'sT')}</div><div class="card"><b>Lama suara alarm</b><small>Berapa lama alarm berbunyi sebelum berhenti sendiri</small>${chips(Object.keys(ADV),Object.keys(ADV).find(k=>ADV[k]==(S.adur??60)),'sD')}</div>
  <h3>Preferensi notifikasi</h3>`+[['getar','Getar saat alarm','Getaran aktif saat alarm berbunyi'],['air','Pengingat minum air','Ingatkan minum setelah latihan'],['lap','Laporan mingguan','Ringkasan tiap akhir pekan']].map(x=>`<div class="card row"><div class="grow"><b>${x[1]}</b><small>${x[2]}</small></div>${tg(S.prefs[x[0]],`tP('${x[0]}')`)}</div>`).join('')+
- `<h3>Status notifikasi</h3><div class="card"><small id="ns">Memeriksa…</small><button class="btn" onclick="testNotif()">Tes notifikasi 1 menit lagi</button><button class="btn sec" onclick="openSet()">Buka pengaturan aplikasi (baterai)</button><button class="btn sec" onclick="notifStatus()">Periksa ulang</button></div><button class="btn" onclick="ringA(S.alarms[0]||{n:'Latihan',t:hm(new Date()),d:30,id:0})">Coba bunyikan alarm</button><button class="btn sec" onclick="if(confirm('Hapus semua data dan kembali ke contoh awal?')){S=seed();clrAu().catch(()=>{});save();render()}">Reset data</button>
+ `<button class="btn" onclick="ringA(Object.assign({},S.alarms[0]||{n:'Latihan',t:hm(new Date()),d:30,id:0},{test:1}))">Coba bunyikan alarm</button><button class="btn sec" onclick="if(confirm('Hapus semua data dan kembali ke contoh awal?')){S=seed();clrAu().catch(()=>{});save();render()}">Reset data</button>
  <small style="margin-top:12px">${LN()?'Alarm muncul sebagai notifikasi walau aplikasi ditutup. Data tersimpan di HP ini.':'Alarm hanya berbunyi saat app ini sedang terbuka di layar. Data tersimpan di browser HP ini.'}</small>`}
-function sT(v){S.target=+v;save();render()}function tP(k){S.prefs[k]=!S.prefs[k];save();render()}
+const ADV={'15 dtk':15,'30 dtk':30,'1 mnt':60,'2 mnt':120,'5 mnt':300,'10 mnt':600,'Terus':0};function sD(v){S.adur=ADV[v];save();render()}function sT(v){S.target=+v;save();render()}function tP(k){S.prefs[k]=!S.prefs[k];save();render()}
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.15)})}catch(e){}}
 let ra=null;
 function stopAu(){if(ra){ra.pause();URL.revokeObjectURL(ra.src);ra=null}}
-async function ringA(a){ring=a;stopAu();clearInterval(rs);let useAu=false;
- if(a.an&&a.id){try{const b=await getAu(a.id);if(b&&ring===a){ra=new Audio(URL.createObjectURL(b));ra.loop=true;await ra.play();useAu=true}}catch(e){stopAu()}}
+async function ringA(a){ring=a;const NV=AS()&&!a.test;stopAu();clearInterval(rs);let useAu=false;
+ if(!NV&&a.an&&a.id){try{const b=await getAu(a.id);if(b&&ring===a){ra=new Audio(URL.createObjectURL(b));ra.loop=true;await ra.play();useAu=true}}catch(e){stopAu()}}
  if(ring!==a)return;
- if(!useAu)beep();rs=setInterval(()=>{if(!useAu)beep();if(S.prefs.getar&&navigator.vibrate)navigator.vibrate(300)},1400);
+ if(!useAu&&!NV)beep();rs=setInterval(()=>{if(!useAu&&!NV)beep();if(S.prefs.getar&&navigator.vibrate)navigator.vibrate(300)},1400);
  $('#ov').innerHTML=`<div class="ring">${a.img?thumb(a):''}<span class="badge">Waktunya bergerak</span><span class="time">${a.t}</span><h2 style="margin:6px 0 24px">${esc(a.n)}</h2><button class="btn" onclick="startT(${a.id})">Mulai Latihan</button><button class="btn sec" onclick="snooze()">Tunda 10 Menit</button></div>`}
-function stopR(){clearInterval(rs);stopAu();ring=null;cl()}
+function stopR(){if(AS())AS().stopAlarm().catch(()=>{});clearInterval(rs);stopAu();ring=null;cl()}
 function snooze(){const d=new Date(Date.now()+6e5);snz.push({t:hm(d),a:ring});stopR()}
 function startT(id){const a=S.alarms.find(x=>x.id==id);stopR();if(!a)return;tm={a,total:a.d*60,left:a.d*60,run:true,end:Date.now()+a.d*6e4,fin:false};tab='timer';render()}
 function timer(){const m=tm;if(!m)return dash();const s=m.fin?'Selesai':m.run?'Berjalan':'Dijeda';
