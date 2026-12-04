@@ -26,8 +26,11 @@ jobs:
           test -f native/android/AlarmSoundPlugin.java
           test -f native/android/AlarmReceiver.java
           test -f native/android/AlarmService.java
+          test -f assets/icon-only.png
       - run: npm install
       - run: npx cap add android
+      - name: Generate app icons
+        run: npx @capacitor/assets generate --android --iconBackgroundColor '#eaf4ff' --iconBackgroundColorDark '#eaf4ff'
       - name: Add Android permissions
         run: |
           M=android/app/src/main/AndroidManifest.xml
