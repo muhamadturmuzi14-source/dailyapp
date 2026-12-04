@@ -24,18 +24,27 @@ jobs:
           test -f package.json
           test -f native/android/MainActivity.java
           test -f native/android/AlarmSoundPlugin.java
+          test -f native/android/AlarmReceiver.java
+          test -f native/android/AlarmService.java
       - run: npm install
       - run: npx cap add android
       - name: Add Android permissions
         run: |
           M=android/app/src/main/AndroidManifest.xml
           sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>\n    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.USE_EXACT_ALARM"/>\n    <uses-permission android:name="android.permission.VIBRATE"/>\n    <application#' "$M"
+      - name: Add receiver, service and extra permissions
+        run: |
+          M=android/app/src/main/AndroidManifest.xml
+          sed -i 's#<application#<uses-permission android:name="android.permission.FOREGROUND_SERVICE"/>\n    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK"/>\n    <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT"/>\n    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED"/>\n    <application#' "$M"
+          sed -i 's#</application>#<receiver android:name=".AlarmReceiver" android:exported="true"><intent-filter><action android:name="android.intent.action.BOOT_COMPLETED"/></intent-filter></receiver>\n    <service android:name=".AlarmService" android:exported="false" android:foregroundServiceType="mediaPlayback"/>\n    </application>#' "$M"
       - name: Copy native Android Java files
         run: |
           D=android/app/src/main/java/com/dailyreminder/app
           mkdir -p "$D"
           cp native/android/MainActivity.java "$D/"
           cp native/android/AlarmSoundPlugin.java "$D/"
+          cp native/android/AlarmReceiver.java "$D/"
+          cp native/android/AlarmService.java "$D/"
           ls -la "$D"
       - run: npx cap sync android
       - name: Build debug APK
