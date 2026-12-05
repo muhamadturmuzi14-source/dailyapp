@@ -77,6 +77,7 @@ body{background:linear-gradient(180deg,#10b98133,transparent 260px),var(--bg);ba
 .ring .rc{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;pointer-events:none}.ring .rc>*{pointer-events:auto}
 .ring .rbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#000}
 .ring .rshade{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.72))}
+html.nv,html.nv body{background:transparent!important}html.nv #app,html.nv #nav{visibility:hidden}.ring.nat{background:none!important}
 .ring.hasv{justify-content:flex-end;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
 .ring.hasv .time,.ring.hasv h2,.ring.hasv .badge{text-shadow:0 2px 10px #000a}.ring.hasv .time{font-size:52px}
 .pvid{width:100%;max-height:240px;border-radius:14px;margin-top:8px;background:#000}
@@ -90,7 +91,7 @@ const ymd=d=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+Stri
 const hm=d=>String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const $=s=>document.querySelector(s);
-let edBlob=null,edDel=false,edVid=null,edVDel=false,pvu=null,tp=null,S,tab='dash',tm=null,ring=null,fired='',snz=[],flt='Semua',ed=null,rs=null,ac=null;
+let edBlob=null,edDel=false,edVid=null,edVDel=false,edTmp=false,pvu=null,tp=null,S,tab='dash',tm=null,ring=null,fired='',snz=[],flt='Semua',ed=null,rs=null,ac=null;
 function seed(){const l=[],m=[35,30,45,60,40,35],c=['Lari','Beban','Lari','Beban','Lari','Peregangan'];
  for(let i=6;i>=1;i--){const d=new Date();d.setDate(d.getDate()-i);l.push({date:ymd(d),cat:c[6-i],min:m[6-i]})}
  return{alarms:[{id:1,t:'05:30',n:'Lari Pagi Keliling Komplek',d:35,cat:'Lari',days:[0,1,2,3,4,5,6],on:true,img:'',an:''},{id:2,t:'17:00',n:'Angkat Beban Dumbbell',d:45,cat:'Beban',days:[1,3,5],on:true,img:'',an:''},{id:3,t:'20:30',n:'Peregangan & Minum Air',d:15,cat:'Peregangan',days:[0,1,2,3,4,5,6],on:false,img:'',an:''}],logs:l,photos:[],target:60,prefs:{getar:true,air:true,lap:false}}}
@@ -114,10 +115,11 @@ async function nativeSound(a,blob){const P=AS();if(!P)return;try{
  if(blob){const ch='dr_'+a.id+'_'+Date.now();const r=await P.register({alarmId:String(nid(a)),channelId:ch,label:a.n,fileName:a.an||'alarm.mp3',mime:blob.type||'audio/mpeg',data:await b64(blob),oldChannelId:a.ch||'',oldUri:a.su||''});a.ch=ch;a.su=r.uri||'';a.aw=1}
  else{await P.remove({channelId:a.ch||'',uri:a.su||''});a.ch='';a.su='';a.aw=0}
 }catch(e){alert('Suara notifikasi gagal dipasang: '+(e.message||e))}}
-async function nativeVideo(a,blob){const P=AS();if(!P)return;const id=String(nid(a));try{
- if(blob){const CH=786432;for(let i=0;i<blob.size;i+=CH){prog('Menyimpan video '+Math.round(i/blob.size*100)+'%');await P.videoChunk({alarmId:id,first:i===0,data:await b64(blob.slice(i,i+CH))})}a.vw=1}
- else{await P.removeVideo({alarmId:id});a.vw=0}
-}catch(e){a.vw=0;alert('Video gagal dipasang untuk alarm: '+(e.message||e))}}
+async function upVid(id,blob){const P=AS();if(!P)return false;try{const CH=786432;for(let i=0;i<blob.size;i+=CH){prog('Menyimpan video '+Math.round(i/blob.size*100)+'%');await P.videoChunk({alarmId:String(id),first:i===0,data:await b64(blob.slice(i,i+CH))})}return true}catch(e){alert('Video gagal disalin: '+(e.message||e));return false}}
+async function nativeVideo(a,blob){const P=AS();if(!P)return;
+ if(blob){let ok=false;if(edTmp&&blob===edVid){try{await P.videoCommit({from:'tmp',alarmId:String(nid(a))});ok=true}catch(e){}}if(!ok)ok=await upVid(nid(a),blob);a.vw=ok?1:0}
+ else{try{await P.removeVideo({alarmId:String(nid(a))})}catch(e){}a.vw=0}}
+const pgHtml=t=>'<div class="sh"><div class="sb"><b id="pgt">'+t+'</b></div></div>';
 const prog=t=>{const e=$('#pgt');if(e)e.textContent=t};
 const syncNat=()=>{const P=AS();if(P)P.syncAudio().catch(()=>{})};
 const LN=()=>window.Capacitor&&window.Capacitor.Plugins&&window.Capacitor.Plugins.LocalNotifications;
@@ -157,7 +159,7 @@ function alarm(){const l=S.alarms.slice().sort((a,b)=>a.t<b.t?-1:1);
  <h3>Daftar alarm saya <em>${S.alarms.filter(a=>a.on).length} aktif</em></h3>`+(l.map(a=>`<div class="card row">${thumb(a)}<div class="grow" onclick="editA(${a.id})"><span class="time">${a.t}</span><b style="display:block">${esc(a.n)}</b><small>${dtxt(a)} · ${a.d} menit${a.an?' · 🔊':''}${a.vn?' · 🎬':''}</small></div><div style="display:grid;gap:10px;justify-items:end">${tg(a.on,`tgA(${a.id})`)}<button class="btn sm sec" onclick="startT(${a.id})">Mulai</button></div></div>`).join('')||'<p class="mu">Belum ada alarm.</p>')}
 function tgA(id){const a=S.alarms.find(x=>x.id==id);a.on=!a.on;save();render()}
 function addQ(){const t=$('#qt').value,n=$('#qn').value.trim();if(!t)return;S.alarms.push({id:Date.now(),t,n:n||'Latihan',d:30,cat:'Lari',days:[0,1,2,3,4,5,6],on:true});save();render()}
-function editA(id){stopPv();edBlob=null;edDel=false;edVid=null;edVDel=false;ed=id?JSON.parse(JSON.stringify(S.alarms.find(a=>a.id==id))):{id:0,t:'06:00',n:'',d:30,cat:'Lari',days:[0,1,2,3,4,5,6],on:true,img:'',an:'',vn:'',vm:''};eS()}
+function editA(id){stopPv();edBlob=null;edDel=false;edVid=null;edVDel=false;edTmp=false;ed=id?JSON.parse(JSON.stringify(S.alarms.find(a=>a.id==id))):{id:0,t:'06:00',n:'',d:30,cat:'Lari',days:[0,1,2,3,4,5,6],on:true,img:'',an:'',vn:'',vm:''};eS()}
 function eS(){const a=ed;$('#ov').innerHTML=`<div class="sh" onclick="if(event.target===this)cl()"><div class="sb"><h3 style="margin-top:0">${a.id?'Atur alarm latihan':'Alarm baru'}</h3>
  <label>Video alarm (tampil di notifikasi & layar alarm)</label><div class="card" style="margin:6px 0 0"><div class="mrow">${thumb(a,'lgt')}<div class="grow"><small style="color:var(--tx);font-size:13px;word-break:break-all">${a.vn?'🎬 '+esc(a.vn):'Belum ada video'}</small><div class="mrow" style="flex-wrap:wrap"><button class="btn sm sec" onclick="$('#ev').click()">Pilih Video</button>${a.vn?`<button class="btn sm sec" onclick="tpv()">${pvu?'Stop':'Pratinjau'}</button><button class="btn sm sec" onclick="rmVid()">Hapus</button>`:(a.img?`<button class="btn sm sec" onclick="rd();ed.img='';eS()">Hapus gambar</button>`:'')}<input id="ev" type="file" accept="video/*" hidden onchange="pickV(this)"></div></div></div>${pvu?`<video class="pvid" src="${pvu}" controls loop playsinline ${a.vm==='video'?'':'muted'} onerror="alert('Video tidak bisa diputar di HP ini. Coba video MP4 (H.264).')"></video>`:''}
  ${a.vn?`<label>Suara saat video tampil</label>${chips(Object.keys(VM),Object.keys(VM).find(k=>VM[k]==(a.vm||'video')),'eV')}<small>${({video:'Suara video dipakai. Audio pilihan di bawah ditimpa.',audio:'Video dibisukan. Yang berbunyi: audio pilihan di bawah.',off:'Video dan audio dibisukan. Alarm hanya tampil (dan getar bila aktif).'})[a.vm||'video']}</small>`:''}</div>
@@ -170,11 +172,15 @@ function rd(){if($('#et')){ed.t=$('#et').value||ed.t;ed.n=$('#en').value}}
 function eD(v){rd();ed.d=+v;eS()}function eC(v){rd();ed.cat=v;eS()}
 function eY(i){rd();const x=ed.days.indexOf(i);x>=0?ed.days.splice(x,1):ed.days.push(i);eS()}
 function pickV(inp){const f=inp.files[0];if(!f)return;if(f.size>VMAX){alert('Video terlalu besar (maks 40 MB). Pilih video yang lebih pendek.');return}
- rd();stopPv();vPoster(f,p=>{if(p===null){alert('Video tidak bisa dibaca. Gunakan format MP4 (H.264).');return}edVid=f;edVDel=false;ed.vn=f.name;ed.vm=ed.vm||'video';ed.img=p;eS()})}
+ rd();stopPv();vPoster(f,async p=>{if(p===null){alert('Video tidak bisa dibaca. Gunakan format MP4 (H.264).');return}edVid=f;edVDel=false;edTmp=false;ed.vn=f.name;ed.vm=ed.vm||'video';ed.img=p;if(AS()){$('#ov').innerHTML=pgHtml('Menyiapkan video…');edTmp=await upVid('tmp',f)}eS()})}
 function rmVid(){rd();stopPv();edVid=null;edVDel=true;ed.vn='';ed.vm='';ed.img='';eS()}
 function eV(l){rd();ed.vm=VM[l];stopPv();eS()}
 function stopPv(){if(pvu){URL.revokeObjectURL(pvu);pvu=null}}
-async function tpv(){if(pvu){stopPv();eS();return}rd();let b=edVid;if(!b&&ed.id){try{b=await getVi(ed.id)}catch(e){}}if(!b){alert('File video tidak ditemukan. Pilih ulang videonya.');return}pvu=URL.createObjectURL(b);eS();const v=$('.pvid');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+async function tpv(){const P=AS();
+ if(P){rd();const id=edVid?(edTmp?'tmp':''):nid(ed);if(id!==''){try{await P.bgPlay({alarmId:String(id),muted:ed.vm!=='video',sync:false})}catch(e){alert('Pratinjau gagal: '+(e.message||e));return}
+  document.documentElement.classList.add('nv');$('#ov').innerHTML='<div class="ring hasv nat"><div class="rc"><span class="badge">Pratinjau video</span><small style="color:#fff;margin:8px 0 22px">'+(ed.vm==='video'?'Suara video aktif':'Video dibisukan')+'</small><button class="btn" onclick="endPv()">Tutup pratinjau</button></div></div>';return}}
+ if(pvu){stopPv();eS();return}rd();let b=edVid;if(!b&&ed.id){try{b=await getVi(ed.id)}catch(e){}}if(!b){alert('File video tidak ditemukan. Pilih ulang videonya.');return}pvu=URL.createObjectURL(b);eS();const v=$('.pvid');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
+function endPv(){const P=AS();if(P)P.bgStop().catch(()=>{});document.documentElement.classList.remove('nv');eS()}
 function pickA(inp){const f=inp.files[0];if(!f)return;rd();stopTp();edBlob=f;edDel=false;ed.an=f.name;eS()}
 function rmAu(){rd();stopTp();edBlob=null;edDel=true;ed.an='';eS()}
 function stopTp(){if(tp){tp.pause();URL.revokeObjectURL(tp.src);tp=null}}
@@ -185,7 +191,7 @@ async function saveA(){stopTp();stopPv();rd();if(!ed.days.length)ed.days=[0,1,2,
  try{if(edBlob)await putAu(ed.id,edBlob);else if(edDel)await delAu(ed.id)}catch(e){alert('Audio gagal disimpan di perangkat ini.')}
  try{if(edVid)await putVi(ed.id,edVid);else if(edVDel)await delVi(ed.id)}catch(e){alert('Video gagal disimpan di perangkat ini.')}
  if(edBlob)await nativeSound(ed,edBlob);else if(edDel)await nativeSound(ed,null);
- if(edVid){$('#ov').innerHTML='<div class="sh"><div class="sb"><b id="pgt">Menyimpan video…</b></div></div>';await nativeVideo(ed,edVid)}else if(edVDel)await nativeVideo(ed,null);
+ if(edVid){$('#ov').innerHTML=pgHtml('Menyimpan video…');await nativeVideo(ed,edVid)}else if(edVDel)await nativeVideo(ed,null);
  save();cl();render()}
 function delA(){if(confirm('Hapus alarm ini?')){nativeSound(ed,null);if(ed.vn){nativeVideo(ed,null);delVi(ed.id).catch(()=>{})}S.alarms=S.alarms.filter(a=>a.id!=ed.id);delAu(ed.id).catch(()=>{});save();cl();render()}}
 function cl(){stopTp();stopPv();$('#ov').innerHTML=''}
@@ -215,13 +221,17 @@ async function testN(){const P=AS();if(!P)return;const a=S.alarms.find(x=>x.vn)|
 const ADV={'15 dtk':15,'30 dtk':30,'1 mnt':60,'2 mnt':120,'5 mnt':300,'10 mnt':600,'Terus':0};function sD(v){S.adur=ADV[v];save();render()}function sT(v){S.target=+v;save();render()}function tP(k){S.prefs[k]=!S.prefs[k];save();render()}
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();[0,.25,.5].forEach(t=>{const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=880;g.gain.value=.25;o.connect(g);g.connect(ac.destination);o.start(ac.currentTime+t);o.stop(ac.currentTime+t+.15)})}catch(e){}}
 let ra=null,rvu=null;
-function stopAu(){if(ra){ra.pause();URL.revokeObjectURL(ra.src);ra=null}const v=$('#rv');if(v){v.pause();v.removeAttribute('src');v.load()}if(rvu){URL.revokeObjectURL(rvu);rvu=null}}
+function stopAu(){const P0=AS();if(P0)P0.bgStop().catch(()=>{});document.documentElement.classList.remove('nv');if(ra){ra.pause();URL.revokeObjectURL(ra.src);ra=null}const v=$('#rv');if(v){v.pause();v.removeAttribute('src');v.load()}if(rvu){URL.revokeObjectURL(rvu);rvu=null}}
 async function ringA(a){ring=a;const NV=AS()&&!a.test;stopAu();clearInterval(rs);let useAu=false,vm=a.vn?(a.vm||'video'):'';
- $('#ov').innerHTML=`<div class="ring${vm?' hasv':''}">${vm?'<video id="rv" class="rbg" playsinline loop muted preload="auto"></video><div class="rshade" onclick="const v=$(\'#rv\');if(v&&v.paused)v.play()"></div>':''}<div class="rc">${!vm&&a.img?thumb(a):''}<span class="badge">Waktunya bergerak</span><span class="time">${a.t}</span><h2 style="margin:6px 0 24px">${esc(a.n)}</h2><button class="btn" onclick="startT(${a.id})">Mulai Latihan</button><button class="btn sec" onclick="snooze()">Tunda 10 Menit</button></div></div>`;
- let vb=null;if(vm&&a.id){try{vb=await getVi(a.id)}catch(e){}}
+ $('#ov').innerHTML=`<div class="ring${vm?' hasv':''}">${vm?'<video id="rv" class="rbg" playsinline loop muted preload="auto"></video><div class="rshade" onclick="const v=$(\'#rv\');if(v&&v.paused)v.play()"></div>':''}<div class="rc">${!vm&&a.img?thumb(a):''}<span class="badge">Waktunya bergerak</span><span class="time">${a.t}</span><h2 style="margin:6px 0 24px">${esc(a.n)}</h2><small id="rerr" style="margin:-14px 0 14px;color:#fff"></small><button class="btn" onclick="startT(${a.id})">Mulai Latihan</button><button class="btn sec" onclick="snooze()">Tunda 10 Menit</button></div></div>`;
+ const P=AS();let nat=false,verr='';
+ if(vm&&P){try{await P.bgPlay({alarmId:String(nid(a)),muted:!(a.test&&vm==='video'),sync:!!NV&&vm==='video'});nat=true}catch(e){verr=String(e&&e.message||e)}}
  if(ring!==a)return;
- if(vm&&!vb){const v=$('#rv');if(v)v.remove();if(a.img)$('.ring').style.background=`center/cover url("${a.img}")`;if(vm!=='off')vm='audio'}
- if(vm&&vb){const v=$('#rv');rvu=URL.createObjectURL(vb);v.src=rvu;
+ if(nat){document.documentElement.classList.add('nv');const r=$('.ring');if(r)r.classList.add('nat');const v0=$('#rv');if(v0)v0.remove()}
+ let vb=null;if(vm&&!nat&&a.id){try{vb=await getVi(a.id)}catch(e){}}
+ if(ring!==a)return;
+ if(vm&&!nat&&!vb){const v=$('#rv');if(v)v.remove();const e=$('#rerr');if(e)e.textContent='Video tidak ditemukan di HP. '+verr;if(a.img)$('.ring').style.background=`center/cover url("${a.img}")`;if(vm!=='off')vm='audio'}
+ if(vm&&vb&&!nat){const v=$('#rv');rvu=URL.createObjectURL(vb);v.src=rvu;v.onerror=()=>{const e=$('#rerr');if(e)e.textContent='Video gagal diputar (kode '+(v.error?v.error.code:'?')+') '+verr};
   if(NV){v.muted=true;if(vm==='video'){let lt=0;v.ontimeupdate=()=>{if(v.currentTime+.5<lt)syncNat();lt=v.currentTime}}}
   else v.muted=vm!=='video';
   const go=()=>v.play().then(()=>{if(NV&&vm==='video')syncNat()}).catch(()=>{if(!v.muted){v.muted=true;v.play().catch(()=>{})}});go();v.oncanplay=()=>{if(v.paused)go()}}
