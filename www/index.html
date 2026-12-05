@@ -74,7 +74,11 @@ body{background:linear-gradient(180deg,#10b98133,transparent 260px),var(--bg);ba
 .badge{background:#fef3c7;color:#b45309}
 .ring{background:linear-gradient(160deg,#0f766e,#10b981 55%,#f59e0b);color:#fff}.ring .btn{background:#fff;color:#0f766e}.ring .btn.sec{background:transparent;color:#fff;border:1px solid #fff}
 .ring .thumb{width:min(78vw,300px);height:min(78vw,300px);border-radius:28px}
-.ring .rvid{width:min(88vw,360px);max-height:46vh;border-radius:24px;margin-bottom:14px;background:#000;object-fit:contain;box-shadow:0 12px 28px -12px #0008}
+.ring .rc{position:relative;z-index:1;display:flex;flex-direction:column;align-items:center;width:100%;pointer-events:none}.ring .rc>*{pointer-events:auto}
+.ring .rbg{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:0;background:#000}
+.ring .rshade{position:absolute;inset:0;z-index:0;background:linear-gradient(180deg,rgba(0,0,0,.05) 30%,rgba(0,0,0,.72))}
+.ring.hasv{justify-content:flex-end;padding-bottom:calc(32px + env(safe-area-inset-bottom,0px))}
+.ring.hasv .time,.ring.hasv h2,.ring.hasv .badge{text-shadow:0 2px 10px #000a}.ring.hasv .time{font-size:52px}
 .pvid{width:100%;max-height:240px;border-radius:14px;margin-top:8px;background:#000}
 </style></head><body>
 <div id="app"></div><nav id="nav"></nav><div id="ov"></div>
@@ -155,7 +159,7 @@ function tgA(id){const a=S.alarms.find(x=>x.id==id);a.on=!a.on;save();render()}
 function addQ(){const t=$('#qt').value,n=$('#qn').value.trim();if(!t)return;S.alarms.push({id:Date.now(),t,n:n||'Latihan',d:30,cat:'Lari',days:[0,1,2,3,4,5,6],on:true});save();render()}
 function editA(id){stopPv();edBlob=null;edDel=false;edVid=null;edVDel=false;ed=id?JSON.parse(JSON.stringify(S.alarms.find(a=>a.id==id))):{id:0,t:'06:00',n:'',d:30,cat:'Lari',days:[0,1,2,3,4,5,6],on:true,img:'',an:'',vn:'',vm:''};eS()}
 function eS(){const a=ed;$('#ov').innerHTML=`<div class="sh" onclick="if(event.target===this)cl()"><div class="sb"><h3 style="margin-top:0">${a.id?'Atur alarm latihan':'Alarm baru'}</h3>
- <label>Video alarm (tampil di notifikasi & layar alarm)</label><div class="card" style="margin:6px 0 0"><div class="mrow">${thumb(a,'lgt')}<div class="grow"><small style="color:var(--tx);font-size:13px;word-break:break-all">${a.vn?'🎬 '+esc(a.vn):'Belum ada video'}</small><div class="mrow" style="flex-wrap:wrap"><button class="btn sm sec" onclick="$('#ev').click()">Pilih Video</button>${a.vn?`<button class="btn sm sec" onclick="tpv()">${pvu?'Stop':'Pratinjau'}</button><button class="btn sm sec" onclick="rmVid()">Hapus</button>`:(a.img?`<button class="btn sm sec" onclick="rd();ed.img='';eS()">Hapus gambar</button>`:'')}<input id="ev" type="file" accept="video/*" hidden onchange="pickV(this)"></div></div></div>${pvu?`<video class="pvid" src="${pvu}" controls autoplay playsinline ${a.vm==='video'?'':'muted'}></video>`:''}
+ <label>Video alarm (tampil di notifikasi & layar alarm)</label><div class="card" style="margin:6px 0 0"><div class="mrow">${thumb(a,'lgt')}<div class="grow"><small style="color:var(--tx);font-size:13px;word-break:break-all">${a.vn?'🎬 '+esc(a.vn):'Belum ada video'}</small><div class="mrow" style="flex-wrap:wrap"><button class="btn sm sec" onclick="$('#ev').click()">Pilih Video</button>${a.vn?`<button class="btn sm sec" onclick="tpv()">${pvu?'Stop':'Pratinjau'}</button><button class="btn sm sec" onclick="rmVid()">Hapus</button>`:(a.img?`<button class="btn sm sec" onclick="rd();ed.img='';eS()">Hapus gambar</button>`:'')}<input id="ev" type="file" accept="video/*" hidden onchange="pickV(this)"></div></div></div>${pvu?`<video class="pvid" src="${pvu}" controls loop playsinline ${a.vm==='video'?'':'muted'} onerror="alert('Video tidak bisa diputar di HP ini. Coba video MP4 (H.264).')"></video>`:''}
  ${a.vn?`<label>Suara saat video tampil</label>${chips(Object.keys(VM),Object.keys(VM).find(k=>VM[k]==(a.vm||'video')),'eV')}<small>${({video:'Suara video dipakai. Audio pilihan di bawah ditimpa.',audio:'Video dibisukan. Yang berbunyi: audio pilihan di bawah.',off:'Video dan audio dibisukan. Alarm hanya tampil (dan getar bila aktif).'})[a.vm||'video']}</small>`:''}</div>
  <label>Jam alarm</label><input id="et" type="time" value="${a.t}"><label>Nama latihan</label><input id="en" value="${esc(a.n)}" placeholder="Lari pagi keliling komplek">
  <label>Target durasi (menit)</label>${chips([15,30,35,45,60],a.d,'eD')}<label>Kategori</label>${chips(CATS,a.cat,'eC')}
@@ -170,7 +174,7 @@ function pickV(inp){const f=inp.files[0];if(!f)return;if(f.size>VMAX){alert('Vid
 function rmVid(){rd();stopPv();edVid=null;edVDel=true;ed.vn='';ed.vm='';ed.img='';eS()}
 function eV(l){rd();ed.vm=VM[l];stopPv();eS()}
 function stopPv(){if(pvu){URL.revokeObjectURL(pvu);pvu=null}}
-async function tpv(){if(pvu){stopPv();eS();return}rd();let b=edVid;if(!b&&ed.id){try{b=await getVi(ed.id)}catch(e){}}if(!b){alert('File video tidak ditemukan. Pilih ulang videonya.');return}pvu=URL.createObjectURL(b);eS()}
+async function tpv(){if(pvu){stopPv();eS();return}rd();let b=edVid;if(!b&&ed.id){try{b=await getVi(ed.id)}catch(e){}}if(!b){alert('File video tidak ditemukan. Pilih ulang videonya.');return}pvu=URL.createObjectURL(b);eS();const v=$('.pvid');if(v)v.play().catch(()=>{v.muted=true;v.play().catch(()=>{})})}
 function pickA(inp){const f=inp.files[0];if(!f)return;rd();stopTp();edBlob=f;edDel=false;ed.an=f.name;eS()}
 function rmAu(){rd();stopTp();edBlob=null;edDel=true;ed.an='';eS()}
 function stopTp(){if(tp){tp.pause();URL.revokeObjectURL(tp.src);tp=null}}
@@ -213,14 +217,14 @@ function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)(
 let ra=null,rvu=null;
 function stopAu(){if(ra){ra.pause();URL.revokeObjectURL(ra.src);ra=null}const v=$('#rv');if(v){v.pause();v.removeAttribute('src');v.load()}if(rvu){URL.revokeObjectURL(rvu);rvu=null}}
 async function ringA(a){ring=a;const NV=AS()&&!a.test;stopAu();clearInterval(rs);let useAu=false,vm=a.vn?(a.vm||'video'):'';
- $('#ov').innerHTML=`<div class="ring">${vm?'<video id="rv" class="rvid" playsinline loop muted></video>':a.img?thumb(a):''}<span class="badge">Waktunya bergerak</span><span class="time">${a.t}</span><h2 style="margin:6px 0 24px">${esc(a.n)}</h2><button class="btn" onclick="startT(${a.id})">Mulai Latihan</button><button class="btn sec" onclick="snooze()">Tunda 10 Menit</button></div>`;
+ $('#ov').innerHTML=`<div class="ring${vm?' hasv':''}">${vm?'<video id="rv" class="rbg" playsinline loop muted preload="auto"></video><div class="rshade" onclick="const v=$(\'#rv\');if(v&&v.paused)v.play()"></div>':''}<div class="rc">${!vm&&a.img?thumb(a):''}<span class="badge">Waktunya bergerak</span><span class="time">${a.t}</span><h2 style="margin:6px 0 24px">${esc(a.n)}</h2><button class="btn" onclick="startT(${a.id})">Mulai Latihan</button><button class="btn sec" onclick="snooze()">Tunda 10 Menit</button></div></div>`;
  let vb=null;if(vm&&a.id){try{vb=await getVi(a.id)}catch(e){}}
  if(ring!==a)return;
- if(vm&&!vb){const v=$('#rv');if(v)v.outerHTML=a.img?thumb(a):'';if(vm!=='off')vm='audio'}
+ if(vm&&!vb){const v=$('#rv');if(v)v.remove();if(a.img)$('.ring').style.background=`center/cover url("${a.img}")`;if(vm!=='off')vm='audio'}
  if(vm&&vb){const v=$('#rv');rvu=URL.createObjectURL(vb);v.src=rvu;
   if(NV){v.muted=true;if(vm==='video'){let lt=0;v.ontimeupdate=()=>{if(v.currentTime+.5<lt)syncNat();lt=v.currentTime}}}
   else v.muted=vm!=='video';
-  v.play().then(()=>{if(NV&&vm==='video')syncNat()}).catch(()=>{if(!v.muted){v.muted=true;v.play().catch(()=>{})}})}
+  const go=()=>v.play().then(()=>{if(NV&&vm==='video')syncNat()}).catch(()=>{if(!v.muted){v.muted=true;v.play().catch(()=>{})}});go();v.oncanplay=()=>{if(v.paused)go()}}
  const quiet=!NV&&(vm==='video'||vm==='off');
  if(!NV&&!quiet&&a.an&&a.id){try{const b=await getAu(a.id);if(b&&ring===a){ra=new Audio(URL.createObjectURL(b));ra.loop=true;await ra.play();useAu=true}}catch(e){if(ra){ra.pause();ra=null}}}
  if(ring!==a)return;
