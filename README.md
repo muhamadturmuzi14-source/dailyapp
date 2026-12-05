@@ -65,3 +65,8 @@ Ikon ada di `assets/icon-only.png` (1024x1024). Ganti file itu lalu build ulang 
 - Layar alarm memakai video sebagai **latar penuh layar** (berputar terus), teks dan tombol di atasnya.
 - Putar otomatis video diaktifkan di `MainActivity` (sebelumnya diblokir WebView sehingga video hanya tampil diam).
 - Notifikasi memakai frame video sebagai **latar** kotak notifikasi (tampilan diperluas dan heads-up), judul dan teks di atasnya. Kotak notifikasi Android tidak bisa memutar video, jadi bagian yang bergerak adalah layar alarm.
+
+## Versi 5: video latar diputar native
+- Video latar di layar alarm sekarang diputar oleh pemutar bawaan Android (MediaPlayer + TextureView) di belakang WebView, bukan tag `<video>` di WebView. Format yang bisa diputar galeri HP ikut bisa di sini.
+- Pratinjau di editor memakai pemutar yang sama (layar penuh, ada tombol Tutup).
+- Bila pemutar native gagal, layar alarm menampilkan kode error kecil dan mencoba `<video>` biasa.
