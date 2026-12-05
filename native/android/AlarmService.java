@@ -12,6 +12,7 @@ import android.graphics.Bitmap;
 import android.graphics.BitmapFactory;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.MediaMetadataRetriever;
 import android.media.MediaPlayer;
 import android.media.RingtoneManager;
 import android.net.Uri;
@@ -27,6 +28,7 @@ import java.io.File;
 public class AlarmService extends Service {
     private MediaPlayer mp;
     private Vibrator vb;
+    private boolean active = false;
     private final Handler h = new Handler(Looper.getMainLooper());
 
     @Override
@@ -37,6 +39,12 @@ public class AlarmService extends Service {
     @Override
     public int onStartCommand(Intent in, int fl, int sid) {
         if (in != null && "STOP".equals(in.getAction())) { stopSelf(); return START_NOT_STICKY; }
+        if (in != null && "SYNC".equals(in.getAction())) {
+            // layar alarm menampilkan video: samakan awal audio dengan video
+            try { if (mp != null) mp.seekTo(0); else if (!active) stopSelf(); } catch (Exception ignored) { }
+            return START_NOT_STICKY;
+        }
+        active = true;
         int id = in == null ? 0 : in.getIntExtra("id", 0);
         err("");
         JSONObject o;
@@ -83,22 +91,33 @@ public class AlarmService extends Service {
             if (am.getStreamVolume(AudioManager.STREAM_ALARM) < max * 3 / 5) {
                 try { am.setStreamVolume(AudioManager.STREAM_ALARM, max * 3 / 5, 0); } catch (Exception ignored) { }
             }
-            mp = new MediaPlayer();
-            mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
-                    .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
             File au = new File(getFilesDir(), "au_" + id);
-            if (o.optBoolean("au") && au.exists() && au.length() > 0) {
-                mp.setDataSource(au.getPath());
-            } else {
-                Uri def = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM);
-                if (def == null) def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
-                if (def == null) def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
-                if (def == null) def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-                mp.setDataSource(this, def);
+            File vi = new File(getFilesDir(), "vi_" + id);
+            boolean hasAu = o.optBoolean("au") && au.exists() && au.length() > 0;
+            boolean hasVi = o.optBoolean("vi") && vi.exists() && vi.length() > 0;
+            String vm = o.optString("vm", "video");
+            String path = null;
+            boolean silent = false;
+            if (hasVi && "off".equals(vm)) silent = true;                          // video & audio dimatikan
+            else if (hasVi && "video".equals(vm) && hasAudioTrack(vi)) path = vi.getPath(); // suara video menimpa audio pilihan
+            else if (hasAu) path = au.getPath();                                   // audio pilihan
+            if (!silent) {
+                mp = new MediaPlayer();
+                mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build());
+                if (path != null) {
+                    mp.setDataSource(path);
+                } else {
+                    Uri def = RingtoneManager.getActualDefaultRingtoneUri(this, RingtoneManager.TYPE_ALARM);
+                    if (def == null) def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+                    if (def == null) def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+                    if (def == null) def = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+                    mp.setDataSource(this, def);
+                }
+                mp.setLooping(true);
+                mp.prepare();
+                mp.start();
             }
-            mp.setLooping(true);
-            mp.prepare();
-            mp.start();
         } catch (Exception e) { err("suara: " + e); }
 
         try {
@@ -110,6 +129,18 @@ public class AlarmService extends Service {
         int dur = o.optInt("dur", 60);
         if (dur > 0) h.postDelayed(this::stopSelf, dur * 1000L);
         return START_NOT_STICKY;
+    }
+
+    private boolean hasAudioTrack(File f) {
+        MediaMetadataRetriever r = new MediaMetadataRetriever();
+        try {
+            r.setDataSource(f.getPath());
+            return "yes".equals(r.extractMetadata(MediaMetadataRetriever.METADATA_KEY_HAS_AUDIO));
+        } catch (Exception e) {
+            return false;
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
     }
 
     @Override
