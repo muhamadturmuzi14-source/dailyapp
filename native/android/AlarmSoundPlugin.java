@@ -217,6 +217,128 @@ public class AlarmSoundPlugin extends Plugin {
         call.resolve();
     }
 
+    @PluginMethod
+    public void videoCommit(PluginCall call) {
+        try {
+            java.io.File dir = getContext().getFilesDir();
+            java.io.File src = new java.io.File(dir, "vi_" + call.getString("from", "tmp"));
+            java.io.File dst = new java.io.File(dir, "vi_" + call.getString("alarmId", "0"));
+            if (!src.exists()) { call.reject("file sementara tidak ada"); return; }
+            if (dst.exists()) dst.delete();
+            if (!src.renameTo(dst)) { copyFile(src, dst); src.delete(); }
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    // ---- video latar (diputar native agar semua format yang didukung HP bisa jalan) ----
+    private android.media.MediaPlayer bgMp;
+    private android.view.TextureView bgTv;
+    private final android.os.Handler bgH = new android.os.Handler(android.os.Looper.getMainLooper());
+    private Runnable bgPoll;
+    private int bgLast = 0;
+
+    private void sendSync() {
+        try { getContext().startService(new Intent(getContext(), AlarmService.class).setAction("SYNC")); } catch (Exception ignored) { }
+    }
+
+    private void bgStopInternal() {
+        try { if (bgPoll != null) bgH.removeCallbacks(bgPoll); } catch (Exception ignored) { }
+        bgPoll = null;
+        try { if (bgMp != null) bgMp.stop(); } catch (Exception ignored) { }
+        try { if (bgMp != null) bgMp.release(); } catch (Exception ignored) { }
+        bgMp = null;
+        try { if (bgTv != null && bgTv.getParent() != null) ((android.view.ViewGroup) bgTv.getParent()).removeView(bgTv); } catch (Exception ignored) { }
+        bgTv = null;
+    }
+
+    private void bgFit(android.view.TextureView tv, int vw, int vh) {
+        try {
+            float tw = tv.getWidth(), th = tv.getHeight();
+            if (vw <= 0 || vh <= 0 || tw <= 0 || th <= 0) return;
+            float s = Math.max(tw / vw, th / vh);
+            android.graphics.Matrix m = new android.graphics.Matrix();
+            m.setScale(vw * s / tw, vh * s / th, tw / 2f, th / 2f);
+            tv.setTransform(m);
+        } catch (Exception ignored) { }
+    }
+
+    private void bgStartPoll() {
+        sendSync();
+        bgLast = 0;
+        bgPoll = new Runnable() {
+            @Override public void run() {
+                try {
+                    if (bgMp != null) {
+                        int p = bgMp.getCurrentPosition();
+                        if (p + 500 < bgLast) sendSync();
+                        bgLast = p;
+                        bgH.postDelayed(this, 400);
+                    }
+                } catch (Exception ignored) { }
+            }
+        };
+        bgH.postDelayed(bgPoll, 400);
+    }
+
+    @PluginMethod
+    public void bgStop(final PluginCall call) {
+        getActivity().runOnUiThread(() -> { bgStopInternal(); call.resolve(); });
+    }
+
+    @PluginMethod
+    public void bgPlay(final PluginCall call) {
+        final String id = call.getString("alarmId", "0");
+        final boolean muted = !Boolean.FALSE.equals(call.getBoolean("muted", true));
+        final boolean sync = Boolean.TRUE.equals(call.getBoolean("sync", false));
+        final java.io.File f = new java.io.File(getContext().getFilesDir(), "vi_" + id);
+        if (!f.exists() || f.length() == 0) { call.reject("file video belum ada di perangkat"); return; }
+        getActivity().runOnUiThread(() -> {
+            try {
+                bgStopInternal();
+                final android.webkit.WebView wv = getBridge().getWebView();
+                wv.setBackgroundColor(android.graphics.Color.TRANSPARENT);
+                final android.view.ViewGroup parent = (android.view.ViewGroup) wv.getParent();
+                final android.view.TextureView tv = new android.view.TextureView(getContext());
+                bgTv = tv;
+                parent.addView(tv, 0, new android.view.ViewGroup.LayoutParams(-1, -1));
+                final boolean[] done = {false};
+                tv.setSurfaceTextureListener(new android.view.TextureView.SurfaceTextureListener() {
+                    @Override public void onSurfaceTextureAvailable(android.graphics.SurfaceTexture st, int w, int h) {
+                        try {
+                            final android.media.MediaPlayer mp = new android.media.MediaPlayer();
+                            bgMp = mp;
+                            mp.setDataSource(f.getPath());
+                            mp.setSurface(new android.view.Surface(st));
+                            mp.setLooping(true);
+                            if (muted) mp.setVolume(0f, 0f);
+                            else mp.setAudioAttributes(new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM)
+                                    .setContentType(AudioAttributes.CONTENT_TYPE_MOVIE).build());
+                            mp.setOnVideoSizeChangedListener((m, vw, vh) -> bgFit(tv, vw, vh));
+                            mp.setOnPreparedListener(m -> {
+                                try { m.start(); } catch (Exception ignored) { }
+                                bgFit(tv, m.getVideoWidth(), m.getVideoHeight());
+                                if (!done[0]) { done[0] = true; call.resolve(); }
+                                if (sync) bgStartPoll();
+                            });
+                            mp.setOnErrorListener((m, what, extra) -> {
+                                if (!done[0]) { done[0] = true; call.reject("pemutar video error " + what + "/" + extra); }
+                                return true;
+                            });
+                            mp.prepareAsync();
+                        } catch (Exception e) {
+                            if (!done[0]) { done[0] = true; call.reject(String.valueOf(e)); }
+                        }
+                    }
+                    @Override public void onSurfaceTextureSizeChanged(android.graphics.SurfaceTexture st, int w, int h) {
+                        try { if (bgMp != null) bgFit(tv, bgMp.getVideoWidth(), bgMp.getVideoHeight()); } catch (Exception ignored) { }
+                    }
+                    @Override public boolean onSurfaceTextureDestroyed(android.graphics.SurfaceTexture st) { return true; }
+                    @Override public void onSurfaceTextureUpdated(android.graphics.SurfaceTexture st) { }
+                });
+            } catch (Exception e) { call.reject(String.valueOf(e)); }
+        });
+    }
+
     private static void copyFile(java.io.File src, java.io.File dst) throws java.io.IOException {
         try (java.io.FileInputStream in = new java.io.FileInputStream(src); java.io.FileOutputStream out = new java.io.FileOutputStream(dst)) {
             byte[] buf = new byte[65536];
