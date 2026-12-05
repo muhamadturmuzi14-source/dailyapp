@@ -21,6 +21,7 @@ import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
 import android.os.VibrationEffect;
+import android.widget.RemoteViews;
 import android.os.Vibrator;
 import org.json.JSONObject;
 import java.io.File;
@@ -71,7 +72,21 @@ public class AlarmService extends Service {
             try {
                 File im = new File(getFilesDir(), "im_" + id);
                 Bitmap bm = im.exists() ? BitmapFactory.decodeFile(im.getPath()) : null;
-                if (bm != null) b.setLargeIcon(bm).setStyle(new Notification.BigPictureStyle().bigPicture(bm).bigLargeIcon((Bitmap) null));
+                if (bm != null) {
+                    b.setLargeIcon(bm);
+                    if (o.optBoolean("vi") && Build.VERSION.SDK_INT >= 24) {
+                        // video: frame video jadi latar notifikasi, teks di atasnya
+                        int w = Math.min(bm.getWidth(), 480);
+                        Bitmap sm = w == bm.getWidth() ? bm : Bitmap.createScaledBitmap(bm, w, Math.max(1, bm.getHeight() * w / bm.getWidth()), true);
+                        RemoteViews rv = new RemoteViews(getPackageName(), R.layout.notif_video);
+                        rv.setImageViewBitmap(R.id.nv_img, sm);
+                        rv.setTextViewText(R.id.nv_title, title.isEmpty() ? "Waktunya bergerak" : title);
+                        rv.setTextViewText(R.id.nv_text, o.optString("body", "Ketuk untuk memutar video"));
+                        b.setStyle(new Notification.DecoratedCustomViewStyle()).setCustomBigContentView(rv).setCustomHeadsUpContentView(rv);
+                    } else {
+                        b.setStyle(new Notification.BigPictureStyle().bigPicture(bm).bigLargeIcon((Bitmap) null));
+                    }
+                }
             } catch (Exception e) { err("gambar: " + e); }
             Notification n = b.build();
             try {
