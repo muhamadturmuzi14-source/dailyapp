@@ -145,6 +145,7 @@ public class AlarmSoundPlugin extends Plugin {
                 if (img.isEmpty()) f.delete();
                 else try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) { fo.write(Base64.decode(img, Base64.DEFAULT)); }
                 o.remove("img");
+                if (!o.optBoolean("vi")) new java.io.File(c.getFilesDir(), "vi_" + id).delete();
                 e.putString("a_" + id, o.toString());
                 ids.append(id).append(",");
             }
@@ -179,6 +180,49 @@ public class AlarmSoundPlugin extends Plugin {
             try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f)) { fo.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT)); }
             call.resolve();
         } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void videoChunk(PluginCall call) {
+        try {
+            java.io.File f = new java.io.File(getContext().getFilesDir(), "vi_" + call.getString("alarmId", "0"));
+            boolean first = Boolean.TRUE.equals(call.getBoolean("first", false));
+            try (java.io.FileOutputStream fo = new java.io.FileOutputStream(f, !first)) {
+                fo.write(Base64.decode(call.getString("data", ""), Base64.DEFAULT));
+            }
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void removeVideo(PluginCall call) {
+        try {
+            String id = call.getString("alarmId", "0");
+            java.io.File dir = getContext().getFilesDir();
+            if ("*".equals(id)) {
+                java.io.File[] all = dir.listFiles();
+                if (all != null) for (java.io.File f : all) if (f.getName().startsWith("vi_")) f.delete();
+            } else {
+                new java.io.File(dir, "vi_" + id).delete();
+            }
+            call.resolve();
+        } catch (Exception e) { call.reject(String.valueOf(e.getMessage())); }
+    }
+
+    @PluginMethod
+    public void syncAudio(PluginCall call) {
+        try {
+            getContext().startService(new Intent(getContext(), AlarmService.class).setAction("SYNC"));
+        } catch (Exception ignored) { }
+        call.resolve();
+    }
+
+    private static void copyFile(java.io.File src, java.io.File dst) throws java.io.IOException {
+        try (java.io.FileInputStream in = new java.io.FileInputStream(src); java.io.FileOutputStream out = new java.io.FileOutputStream(dst)) {
+            byte[] buf = new byte[65536];
+            int k;
+            while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
+        }
     }
 
     @PluginMethod
@@ -227,6 +271,10 @@ public class AlarmSoundPlugin extends Plugin {
                     while ((k = in.read(buf)) > 0) out.write(buf, 0, k);
                 }
             } else o.put("au", false);
+            java.io.File vsrc = new java.io.File(c.getFilesDir(), "vi_" + it.optInt("id", 0));
+            java.io.File vdst = new java.io.File(c.getFilesDir(), "vi_" + id);
+            if (it.optBoolean("vi") && vsrc.exists()) copyFile(vsrc, vdst);
+            else { o.put("vi", false); vdst.delete(); }
             AlarmReceiver.sp(c).edit().putString("a_" + id, o.toString()).commit();
             int fl = PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE;
             PendingIntent op = PendingIntent.getBroadcast(c, id, new Intent(c, AlarmReceiver.class).putExtra("id", id), fl);
