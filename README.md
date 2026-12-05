@@ -60,3 +60,8 @@ Ikon ada di `assets/icon-only.png` (1024x1024). Ganti file itu lalu build ulang 
   - **Audio pilihan**: video dibisukan, yang berbunyi audio yang Anda pilih.
   - **Senyap**: video dan audio dimatikan.
 - Suara tetap lewat jalur alarm (keras) dan berbunyi walau layar alarm belum dibuka.
+
+## Versi 4: video jadi latar (Android)
+- Layar alarm memakai video sebagai **latar penuh layar** (berputar terus), teks dan tombol di atasnya.
+- Putar otomatis video diaktifkan di `MainActivity` (sebelumnya diblokir WebView sehingga video hanya tampil diam).
+- Notifikasi memakai frame video sebagai **latar** kotak notifikasi (tampilan diperluas dan heads-up), judul dan teks di atasnya. Kotak notifikasi Android tidak bisa memutar video, jadi bagian yang bergerak adalah layar alarm.
