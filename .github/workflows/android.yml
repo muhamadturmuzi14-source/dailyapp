@@ -26,6 +26,7 @@ jobs:
           test -f native/android/AlarmSoundPlugin.java
           test -f native/android/AlarmReceiver.java
           test -f native/android/AlarmService.java
+          test -f native/android/res/layout/notif_video.xml
           test -f assets/icon-only.png
           test -f scripts/make_icons.py
       - run: npm install
@@ -53,6 +54,8 @@ jobs:
           cp native/android/AlarmReceiver.java "$D/"
           cp native/android/AlarmService.java "$D/"
           ls -la "$D"
+          mkdir -p android/app/src/main/res/layout
+          cp native/android/res/layout/notif_video.xml android/app/src/main/res/layout/
       - run: npx cap sync android
       - name: Build debug APK
         run: |
