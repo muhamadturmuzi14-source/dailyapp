@@ -1,4 +1,4 @@
-package com.dailyreminder.app;
+package com.dailyactivity.app;
 
 import android.app.AlarmManager;
 import android.app.PendingIntent;
@@ -23,7 +23,9 @@ import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
+import com.getcapacitor.annotation.ActivityCallback;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import androidx.activity.result.ActivityResult;
 
 import java.io.OutputStream;
 
@@ -45,7 +47,7 @@ public class AlarmSoundPlugin extends Plugin {
     public void ensureDefault(PluginCall call) {
         try {
             if (Build.VERSION.SDK_INT >= 26) {
-                NotificationChannel c = new NotificationChannel("dr_default", "Alarm DailyReminder", NotificationManager.IMPORTANCE_HIGH);
+                NotificationChannel c = new NotificationChannel("dr_default", "Alarm DailyActivity", NotificationManager.IMPORTANCE_HIGH);
                 c.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), attrs());
                 c.enableVibration(true);
                 nm().createNotificationChannel(c);
@@ -79,7 +81,7 @@ public class AlarmSoundPlugin extends Plugin {
                 ContentValues v = new ContentValues();
                 v.put(MediaStore.Audio.Media.DISPLAY_NAME, ch + "_" + fileName);
                 v.put(MediaStore.Audio.Media.MIME_TYPE, mime);
-                v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Notifications/DailyReminder");
+                v.put(MediaStore.Audio.Media.RELATIVE_PATH, "Notifications/DailyActivity");
                 v.put(MediaStore.Audio.Media.IS_NOTIFICATION, 1);
                 sound = r.insert(MediaStore.Audio.Media.EXTERNAL_CONTENT_URI, v);
                 if (sound != null) {
@@ -166,10 +168,18 @@ public class AlarmSoundPlugin extends Plugin {
     @PluginMethod
     public void lastFired(PluginCall call) {
         SharedPreferences sp = AlarmReceiver.sp(getContext());
+        int id = sp.getInt("last", 0);
+        int aid = id;
+        try {
+            // alarm tes memakai id sementara: kembalikan id alarm aslinya agar layar alarm bisa dibuka
+            String s = sp.getString("a_" + id, null);
+            if (s != null) aid = new JSONObject(s).optInt("src", id);
+        } catch (Exception ignored) { }
         JSObject r = new JSObject();
-        r.put("aid", sp.getInt("last", 0));
+        r.put("aid", aid);
         r.put("age", System.currentTimeMillis() - sp.getLong("lastT", 0));
-        sp.edit().putLong("lastT", 0).apply();
+        // hanya dianggap terbaca bila diminta (setelah layar alarm benar-benar dibuka)
+        if (call.getBoolean("consume", false)) sp.edit().putLong("lastT", 0).apply();
         call.resolve(r);
     }
 
@@ -215,6 +225,91 @@ public class AlarmSoundPlugin extends Plugin {
             getContext().startService(new Intent(getContext(), AlarmService.class).setAction("SYNC"));
         } catch (Exception ignored) { }
         call.resolve();
+    }
+
+    @PluginMethod
+    public void pickVideo(PluginCall call) {
+        Intent i = new Intent(Intent.ACTION_GET_CONTENT);
+        i.setType("video/*");
+        i.addCategory(Intent.CATEGORY_OPENABLE);
+        startActivityForResult(call, Intent.createChooser(i, "Pilih video"), "pickVideoResult");
+    }
+
+    @ActivityCallback
+    private void pickVideoResult(final PluginCall call, ActivityResult result) {
+        if (call == null) return;
+        if (result.getResultCode() != android.app.Activity.RESULT_OK || result.getData() == null || result.getData().getData() == null) {
+            call.reject("batal");
+            return;
+        }
+        final Uri uri = result.getData().getData();
+        final int maxMb = call.getInt("maxMb", 100);
+        new Thread(() -> {
+            try {
+                String name = "video";
+                long size = -1;
+                android.database.Cursor c = null;
+                try {
+                    c = getContext().getContentResolver().query(uri, null, null, null, null);
+                    if (c != null && c.moveToFirst()) {
+                        int ni = c.getColumnIndex(android.provider.OpenableColumns.DISPLAY_NAME);
+                        int si = c.getColumnIndex(android.provider.OpenableColumns.SIZE);
+                        if (ni >= 0 && !c.isNull(ni)) name = c.getString(ni);
+                        if (si >= 0 && !c.isNull(si)) size = c.getLong(si);
+                    }
+                } catch (Exception ignored) {
+                } finally {
+                    if (c != null) c.close();
+                }
+                if (size > 0 && size > (long) maxMb * 1024L * 1024L) {
+                    call.reject("Video terlalu besar (maks " + maxMb + " MB). Pilih video yang lebih pendek.");
+                    return;
+                }
+                java.io.File dst = new java.io.File(getContext().getFilesDir(), "vi_tmp");
+                long total = 0;
+                java.io.InputStream in = getContext().getContentResolver().openInputStream(uri);
+                if (in == null) { call.reject("file tidak bisa dibuka"); return; }
+                try (java.io.InputStream src = in; java.io.FileOutputStream out = new java.io.FileOutputStream(dst)) {
+                    byte[] buf = new byte[65536];
+                    int k;
+                    while ((k = src.read(buf)) > 0) {
+                        out.write(buf, 0, k);
+                        total += k;
+                        if (total > (long) maxMb * 1024L * 1024L) { throw new java.io.IOException("Video terlalu besar (maks " + maxMb + " MB)"); }
+                    }
+                }
+                if (total == 0) { call.reject("file video kosong"); return; }
+                JSObject o = new JSObject();
+                o.put("name", name);
+                o.put("size", total);
+                call.resolve(o);
+            } catch (Exception e) {
+                call.reject(String.valueOf(e.getMessage()));
+            }
+        }).start();
+    }
+
+    @PluginMethod
+    public void videoPoster(PluginCall call) {
+        android.media.MediaMetadataRetriever r = new android.media.MediaMetadataRetriever();
+        try {
+            r.setDataSource(new java.io.File(getContext().getFilesDir(), "vi_" + call.getString("alarmId", "tmp")).getPath());
+            android.graphics.Bitmap bm = r.getFrameAtTime(500000, android.media.MediaMetadataRetriever.OPTION_CLOSEST_SYNC);
+            if (bm == null) bm = r.getFrameAtTime();
+            if (bm == null) { call.reject("tidak ada frame"); return; }
+            int w = bm.getWidth(), h = bm.getHeight();
+            float k = Math.min(1f, 640f / Math.max(w, h));
+            if (k < 1f) bm = android.graphics.Bitmap.createScaledBitmap(bm, Math.round(w * k), Math.round(h * k), true);
+            java.io.ByteArrayOutputStream bo = new java.io.ByteArrayOutputStream();
+            bm.compress(android.graphics.Bitmap.CompressFormat.JPEG, 75, bo);
+            JSObject o = new JSObject();
+            o.put("data", "data:image/jpeg;base64," + Base64.encodeToString(bo.toByteArray(), Base64.NO_WRAP));
+            call.resolve(o);
+        } catch (Exception e) {
+            call.reject(String.valueOf(e));
+        } finally {
+            try { r.release(); } catch (Exception ignored) { }
+        }
     }
 
     @PluginMethod
@@ -367,8 +462,32 @@ public class AlarmSoundPlugin extends Plugin {
         r.put("next", best == Long.MAX_VALUE ? 0 : best);
         r.put("exact", Build.VERSION.SDK_INT < 31 || am.canScheduleExactAlarms());
         r.put("notif", nm().areNotificationsEnabled());
+        r.put("fsi", Build.VERSION.SDK_INT < 34 || nm().canUseFullScreenIntent());
+        r.put("ovl", Build.VERSION.SDK_INT < 23 || android.provider.Settings.canDrawOverlays(c));
         r.put("err", sp.getString("err", ""));
         call.resolve(r);
+    }
+
+    @PluginMethod
+    public void openSetting(PluginCall call) {
+        Context c = getContext();
+        android.net.Uri pk = android.net.Uri.parse("package:" + c.getPackageName());
+        String w = call.getString("which", "app");
+        try {
+            Intent i;
+            if ("fsi".equals(w) && Build.VERSION.SDK_INT >= 34) i = new Intent("android.settings.MANAGE_APP_USE_FULL_SCREEN_INTENT", pk);
+            else if ("ovl".equals(w)) i = new Intent(android.provider.Settings.ACTION_MANAGE_OVERLAY_PERMISSION, pk);
+            else if ("exact".equals(w) && Build.VERSION.SDK_INT >= 31) i = new Intent(android.provider.Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, pk);
+            else i = new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pk);
+            i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
+            c.startActivity(i);
+            call.resolve();
+        } catch (Exception e) {
+            try {
+                c.startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS, pk).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+                call.resolve();
+            } catch (Exception e2) { call.reject(String.valueOf(e2.getMessage())); }
+        }
     }
 
     @PluginMethod
@@ -383,6 +502,7 @@ public class AlarmSoundPlugin extends Plugin {
             else try (java.io.FileOutputStream fo = new java.io.FileOutputStream(fi)) { fo.write(Base64.decode(img, Base64.DEFAULT)); }
             JSONObject o = new JSONObject(it.toString());
             o.remove("img");
+            o.put("src", it.optInt("id", 0));
             o.put("days", new org.json.JSONArray());
             java.io.File src = new java.io.File(c.getFilesDir(), "au_" + it.optInt("id", 0));
             java.io.File dst = new java.io.File(c.getFilesDir(), "au_" + id);
